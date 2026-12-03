@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Autograder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a fair, plain-spoken exam room — calm, exact, transparent about what it records.
+   IDEA: a grading sheet. Each test is a numbered row that is ticked or crossed; the integrity log is the proctor's notes in the margin.
+   PICTURE: the student's page is the working editor with its ticked test sheet; the instructor's page is the grade book.
+   COLOUR and TYPE: white ground, black ink, one colour per language (Java red, Python blue, C++ purple, Ruby crimson, Lisp green); Figtree 800 + Figtree, mono for code.
+   LAYOUT: thick black rules frame each sheet; instructions left, editor and results right; tables align right for numbers. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e9ecf1);--mute:light-dark(#5b6370,#9aa3b2);--soft:light-dark(#f3f5f8,#171b22);--rule:light-dark(#dfe3ea,#2a303b);--card:light-dark(#ffffff,#131820);
+--red:#e6261f;--blue:#0a5cff;--green:#00a05a;--amber:#ffb400;--purple:#7a3cd6;--c:var(--ink);
+--ok:light-dark(#007a44,#4fd18e);--bad:light-dark(#c41d17,#ff8a83);--warn:light-dark(#8a5a00,#ffcf5c);
+--tk-kw:light-dark(#6a2bc4,#c9a8ff);--tk-num:light-dark(#0a4fd6,#86b4ff);--tk-str:light-dark(#007a44,#63d69e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px)}h2{font-size:22px;margin-bottom:10px}h3{font-size:17px;margin:18px 0 6px}
+a{color:inherit}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1300px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+header.top{display:flex;align-items:center;gap:12px 20px;padding:12px max(5vw,16px);border-bottom:6px solid var(--ink);flex-wrap:wrap}
+.brand{font-weight:800;font-size:19px;text-decoration:none;display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand i{display:inline-flex;gap:3px}.brand i b{width:8px;height:22px;border-radius:2px;display:block}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:2px solid var(--ink);font-weight:800;text-decoration:none}
+.tabs a.on{background:var(--ink);color:var(--bg)}
+.lede{font-size:18px;color:var(--mute);max-width:70ch;margin:10px 0 0}
+.small{font-size:14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.sheet{border-top:6px solid var(--ink);padding-top:14px}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:12px 0}
+.ctrls label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;flex-wrap:wrap}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--ink);color:var(--bg)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+select,input[type=text],input[type=number],input[type=date],textarea{min-height:44px;font-size:16px;border:2px solid var(--rule);border-radius:10px;background:var(--card);padding:6px 10px}
+textarea{width:100%;font-weight:400;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.5;tab-size:2}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;color:#fff;background:var(--lc,#444)}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:700;font-size:13px;border:2px solid var(--rule)}
+.tag.ok{border-color:var(--ok);color:var(--ok)}.tag.bad{border-color:var(--bad);color:var(--bad)}.tag.warn{border-color:var(--warn);color:var(--warn)}
+.r-low{color:var(--ok)}.r-med{color:var(--warn)}.r-high{color:var(--bad)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin-top:18px}
+.card{border:2px solid var(--rule);border-top:8px solid var(--lc);border-radius:12px;padding:14px 16px;text-decoration:none;display:flex;flex-direction:column;gap:6px;background:var(--card)}
+.card:hover{border-color:var(--lc)}
+.card b{font-size:19px}
+.notice{border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:14px}
+.notice b{font-weight:800}
+.instr{white-space:normal;max-width:68ch}.instr p{margin:8px 0}.instr pre{background:var(--soft);border-radius:8px;padding:8px 12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+.ed{display:flex;border:2px solid var(--rule);border-radius:10px;background:var(--card);overflow:hidden;margin-top:8px}
+.ed:focus-within{border-color:var(--c)}
+.ed pre{margin:0;padding:8px 8px 8px 0;min-width:3.2em;text-align:right;color:var(--mute);font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;user-select:none;background:var(--soft);overflow:hidden}
+.ed textarea{border:0;border-radius:0;min-height:380px;resize:vertical;white-space:pre;overflow:auto;padding:8px 10px;background:transparent}
+.ed textarea:focus-visible{outline:none}
+.console{background:#14171c;color:#e9ecf1;border-radius:10px;padding:10px 12px;font:13.5px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px;max-height:320px;overflow:auto;margin-top:6px}
+.console .e{color:#ff8a83}.console .d{color:#8a93a3}
+.lbl{font-weight:800;font-size:14px;margin-top:14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.lbl span{font-weight:500;color:var(--mute)}
+.status{font-size:14px;color:var(--mute);min-height:1.5em;margin-top:6px}
+.tests{list-style:none;padding:0;margin:8px 0 0;counter-reset:t}
+.tests>li{border-top:1px solid var(--rule);padding:10px 0}
+.tests .th{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tests .th b{font-size:15px}
+.mark{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;border:2px solid var(--rule);flex:none}
+.mark.ok{background:var(--ok);border-color:var(--ok);color:var(--bg)}.mark.bad{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.io{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin-top:6px}
+.io pre{background:var(--soft);border-radius:8px;padding:6px 10px;margin:2px 0 0;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-height:180px;overflow:auto}
+.io pre .x{background:color-mix(in srgb,var(--bad) 22%,transparent)}
+.score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.score .big{font-size:40px;font-weight:800;line-height:1}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:800;white-space:nowrap;font-size:14px}td.n,th.n{text-align:right;white-space:nowrap}
+tr.sel td{background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.gb tbody tr{cursor:pointer}.gb tbody tr:hover td{background:var(--soft)}
+th button{all:unset;cursor:pointer;font-weight:800}th button:focus-visible{outline:3px solid var(--blue)}
+.drop{border:3px dashed var(--rule);border-radius:14px;padding:26px;text-align:center;margin-top:10px}
+.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,transparent)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 14px}
+.form label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+.tc{border:2px solid var(--rule);border-radius:12px;padding:10px 12px;margin-top:10px}
+.tc .row{display:grid;grid-template-columns:minmax(0,2fr) 90px minmax(0,1.4fr) auto;gap:8px;align-items:end}
+.tc .row label{display:flex;flex-direction:column;font-size:13px;font-weight:700;gap:3px}
+@media(max-width:640px){.tc .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tc textarea{min-height:72px}
+.alist button{display:block;width:100%;text-align:left;border-radius:10px;border:2px solid var(--rule);margin-bottom:6px;padding:8px 12px;min-height:44px}
+.alist button.on{border-color:var(--ink);box-shadow:inset 6px 0 var(--lc)}
+.code{background:var(--soft);border-radius:10px;padding:8px 0;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;max-height:420px;overflow:auto}
+.code div{white-space:pre;padding:0 12px 0 0;display:flex;min-width:max-content}.code div i{font-style:normal;color:var(--mute);width:3em;flex:none;text-align:right;padding-right:10px;user-select:none}
+.code div.add{background:color-mix(in srgb,var(--amber) 26%,transparent)}
+.ev{list-style:none;padding:0;margin:6px 0 0;font-size:14px}
+.ev li{border-top:1px solid var(--rule);padding:7px 0;display:flex;gap:10px;flex-wrap:wrap}
+.ev li time{color:var(--mute);font-variant-numeric:tabular-nums;min-width:9.5em}
+.ev pre{flex-basis:100%;margin:4px 0 0;background:var(--soft);border-radius:8px;padding:6px 10px;font:12.5px/1.45 ui-monospace,Menlo,monospace;max-height:140px;overflow:auto;white-space:pre-wrap}
+.meter{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;display:flex}.meter span{display:block;height:100%}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:8px}
+.kv div{border:2px solid var(--rule);border-radius:10px;padding:8px 10px}.kv b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kv span{font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;z-index:9;max-width:min(92vw,560px);box-shadow:0 6px 24px #0004}
+.t-kw{color:var(--tk-kw);font-weight:700}.t-str{color:var(--tk-str)}.t-num{color:var(--tk-num)}.t-com{color:var(--mute);font-style:italic}
+details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+footer{border-top:6px solid var(--ink);padding:18px max(5vw,16px);color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+ <a class="brand" href="#"><i aria-hidden="true"><b style="background:#e6261f"></b><b style="background:#0a5cff"></b><b style="background:#7a3cd6"></b><b style="background:#c0153a"></b><b style="background:#00a05a"></b></i>Code Autograder</a>
+ <nav class="tabs" aria-label="Sections"><a href="#" id="tS">Assignments</a><a href="#instructor" id="tI">Instructor</a></nav>
+</header>
+<main id="main"></main>
+<footer><div class="wrap">Code runs in your browser — nothing is uploaded to a server. Python (Pyodide), Ruby (ruby.wasm) and C++ (Clang) are real language runtimes compiled to WebAssembly and downloaded once from a CDN. Java and Lisp use built-in teaching interpreters that cover introductory-course features. © 2026 Indranil Roy, Southeast Missouri State University. Code: MIT License.</div></footer>
+<script type="text/plain" id="src-j">/*J-START*/
+const J=(()=>{
+const PRIM=new Set(['int','double','boolean','char','long','float','byte','short']);
+const KW=new Set('abstract boolean break byte case char class continue default do double else extends final float for if import int long new private protected public return short static switch this void while var'.split(' '));
+const RANK={byte:1,short:2,char:2,int:3,long:4,float:5,double:6};
+const KNOWN=new Set(['String','Scanner','StringBuilder','Random','Integer','Double','Character','Boolean','Long','Object','Math','System','Arrays']);
+const NEEDIMPORT={Scanner:'java.util',Random:'java.util',Arrays:'java.util'};
+const BOX={Integer:'int',Double:'double',Character:'char',Boolean:'boolean',Long:'long'};
+const UTILEX=new Set(['InputMismatchException','NoSuchElementException','IllegalFormatConversionException','MissingFormatArgumentException','UnknownFormatConversionException']);
+class CE extends Error{constructor(m,line){super(m);this.line=line;this.phase='compile'}}
+class RX extends Error{constructor(ex,m,line,trace){super(m);this.ex=ex;this.line=line;this.trace=trace||[];this.phase='run'}}
+class Exit{}
+class Ret{constructor(v,line){this.v=v;this.line=line}}
+const BRK={brk:1},CNT={cnt:1};
+
+function lex(src){
+ const T=[];let i=0,line=1;const n=src.length;
+ const OPS=['>>>=','<<=','>>=','>>>','->','++','--','&&','||','==','!=','<=','>=','+=','-=','*=','/=','%=','&=','|=','^=','<<','>>','::','+','-','*','/','%','=','<','>','!','~','?',':',';',',','.','(',')','{','}','[',']','&','|','^','@'];
+ const esc=()=>{const c=src[i+1];const m={n:'\n',t:'\t',r:'\r','\\':'\\',"'":"'",'"':'"',b:'\b',f:'\f','0':'\0',s:' '};
+  if(c==='u'){const h=src.slice(i+2,i+6);if(!/^[0-9a-fA-F]{4}$/.test(h))throw new CE('illegal unicode escape',line);i+=6;return String.fromCharCode(parseInt(h,16))}
+  if(c!==undefined&&c in m){i+=2;return m[c]}throw new CE('illegal escape character in literal',line)};
+ while(i<n){const c=src[i];
+  if(c==='\n'){line++;i++;continue}
+  if(c===' '||c==='\t'||c==='\r'||c==='\f'){i++;continue}
+  if(c==='/'&&src[i+1]==='/'){while(i<n&&src[i]!=='\n')i++;continue}
+  if(c==='/'&&src[i+1]==='*'){const l0=line;i+=2;while(i<n&&!(src[i]==='*'&&src[i+1]==='/')){if(src[i]==='\n')line++;i++}if(i>=n)throw new CE('unclosed comment',l0);i+=2;continue}
+  const s=i;
+  if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(src[i+1]||''))){
+   const m=/^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(\.[0-9_]*)?([eE][+-]?[0-9]+)?|\.[0-9_]+([eE][+-]?[0-9]+)?)([dDfFlL])?/.exec(src.slice(i));
+   i+=m[0].length;let txt=m[0].replace(/_/g,'');const suf=(m[4]||'').toLowerCase();if(suf)txt=txt.slice(0,-1);
+   let v;
+   if(/^0[xX]/.test(txt))v={t:'int',v:parseInt(txt.slice(2),16)};else if(/^0[bB]/.test(txt))v={t:'int',v:parseInt(txt.slice(2),2)};
+   else if(suf==='d'||suf==='f'||m[1]||m[2]||m[3]||txt[0]==='.')v={t:suf==='f'?'float':'double',v:suf==='f'?Math.fround(parseFloat(txt)):parseFloat(txt)};
+   else v={t:'int',v:parseInt(txt,10)};
+   if(suf==='l')v.t='long';
+   if(v.t==='int'&&v.v>2147483648)throw new CE('integer number too large',line);
+   if(/[A-Za-z_$]/.test(src[i]||''))throw new CE("';' expected",line);
+   v.lit=true;T.push({t:'lit',v,line,s,e:i});continue}
+  if(c==="'"){i++;let ch;if(src[i]==='\\')ch=esc();else if(src[i]==="'"||src[i]==='\n'||i>=n)throw new CE('empty character literal',line);else{ch=src[i];i++}
+   if(src[i]!=="'")throw new CE('unclosed character literal',line);i++;
+   T.push({t:'lit',v:{t:'char',v:ch.charCodeAt(0),lit:true},line,s,e:i});continue}
+  if(c==='"'){i++;let str='';for(;;){if(i>=n||src[i]==='\n')throw new CE('unclosed string literal',line);if(src[i]==='"'){i++;break}if(src[i]==='\\')str+=esc();else str+=src[i++]}
+   T.push({t:'lit',v:{t:'Strlit',s:str},line,s,e:i});continue}
+  if(/[A-Za-z_$]/.test(c)){while(i<n&&/[\w$]/.test(src[i]))i++;const w=src.slice(s,i);
+   if(w==='true'||w==='false')T.push({t:'lit',v:{t:'boolean',v:w==='true'},line,s,e:i});
+   else if(w==='null')T.push({t:'lit',v:{t:'null'},line,s,e:i});
+   else T.push({t:KW.has(w)?'kw':'id',v:w,line,s,e:i});continue}
+  const op=OPS.find(o=>src.startsWith(o,i));if(!op)throw new CE(`illegal character: '${c}'`,line);
+  i+=op.length;T.push({t:'op',v:op,line,s,e:i})}
+ return T}
+
+function parse(T){
+ let i=0;const imports=[],stmtLines=new Set(),classes=[];
+ const pk=(o=0)=>T[i+o];
+ const at=(t,v)=>{const x=T[i];return!!x&&x.t===t&&(v===undefined||x.v===v)};
+ const isOp=v=>at('op',v),isKw=v=>at('kw',v);
+ const L=()=>(T[i]||T[T.length-1]||{line:1}).line;
+ const fail=m=>{throw new CE(m,L())};
+ const need=v=>{if(isOp(v)||isKw(v))return T[i++];const prev=T[i-1];if(i>=T.length&&v==='}')throw new CE('reached end of file while parsing',prev?prev.line:1);throw new CE(`'${v}' expected`,(v===';'||v===')')&&prev?prev.line:L())};
+ const ident=()=>{if(at('id'))return T[i++].v;fail('<identifier> expected')};
+ const nd=(o,s)=>{o.s=s;o.z=T[i-1].e;o.line=T[i-1].line;return o};
+ const skipGen=()=>{if(isOp('<')){let d=0;do{if(isOp('<'))d++;else if(isOp('>'))d--;else if(isOp('>>'))d-=2;i++}while(d>0&&i<T.length)}};
+ function type(){let b;
+  if(at('kw')&&(PRIM.has(T[i].v)||T[i].v==='void'||T[i].v==='var'))b=T[i++].v;
+  else if(at('id')){b=T[i++].v;skipGen()}else fail('<identifier> expected');
+  while(isOp('[')&&pk(1)&&pk(1).v===']'){i+=2;b+='[]'}
+  return b}
+ function looksDecl(){const a=T[i];if(!a)return false;
+  if(a.t==='kw'&&(PRIM.has(a.v)||a.v==='final'||a.v==='var'))return true;
+  if(a.t!=='id')return false;let j=i+1;
+  if(T[j]&&T[j].t==='op'&&T[j].v==='<'){let d=0;do{const x=T[j];if(x.v==='<')d++;else if(x.v==='>')d--;else if(x.v==='>>')d-=2;j++}while(d>0&&j<T.length)}
+  while(T[j]&&T[j].v==='['&&T[j+1]&&T[j+1].v===']')j+=2;
+  return!!T[j]&&T[j].t==='id'}
+ function mods(){const m={vis:'',static:false,final:false};for(;;){if(at('kw')&&['public','private','protected'].includes(T[i].v))m.vis=T[i++].v;else if(isKw('static')){i++;m.static=true}else if(isKw('final')){i++;m.final=true}else if(isKw('abstract')){i++}else if(isOp('@')){i+=2}else break}return m}
+ function params(){need('(');const ps=[];if(!isOp(')')){do{if(ps.length)i++;if(isKw('final'))i++;let t=type();const n=ident();while(isOp('[')){i++;need(']');t+='[]'}ps.push({t,n})}while(isOp(','))}need(')');return ps}
+ function member(C){const line=L();const m=mods();
+  if(at('id',C.name)&&pk(1)&&pk(1).v==='('){i++;const ps=params();const body=block();C.ctors.push({ctor:true,name:C.name,params:ps,body,line,vis:m.vis,endLine:T[i-1].line});return}
+  if(at('id')&&pk(1)&&pk(1).v==='(')fail('invalid method declaration; return type required');
+  const t=type();const name=ident();
+  if(isOp('(')){const ps=params();let body=null;if(isOp(';'))i++;else body=block();C.methods.push({name,ret:t,params:ps,body,static:m.static,vis:m.vis,line,endLine:T[i-1].line});return}
+  let nm=name;for(;;){let ft=t;while(isOp('[')){i++;need(']');ft+='[]'}let init=null;if(isOp('=')){i++;init=isOp('{')?arrInit():expr()}
+   C.fields.push({name:nm,type:ft,init,static:m.static,final:m.final,vis:m.vis,line});if(isOp(',')){i++;nm=ident();continue}break}
+  need(';')}
+ function block(){const line=L();need('{');const b=[];while(!isOp('}')){if(i>=T.length)throw new CE('reached end of file while parsing',T[T.length-1].line);b.push(stmt())}i++;return{k:'block',b,line}}
+ function stmt(){const line=L();
+  if(isOp('{'))return block();
+  if(isOp(';')){i++;return{k:'empty',line}}
+  if(isKw('if')){stmtLines.add(line);i++;need('(');const c=expr();need(')');const th=stmt();let el=null;if(isKw('else')){i++;el=stmt()}return{k:'if',c,th,el,line}}
+  if(isKw('while')){stmtLines.add(line);i++;need('(');const c=expr();need(')');return{k:'while',c,body:stmt(),line}}
+  if(isKw('do')){i++;const body=stmt();if(!isKw('while'))fail("'while' expected");const wline=L();stmtLines.add(wline);i++;need('(');const c=expr();need(')');need(';');return{k:'do',c,body,line,wline}}
+  if(isKw('for')){stmtLines.add(line);i++;need('(');
+   if(looksDecl()){const save=i;if(isKw('final'))i++;const t=type();const n=ident();if(isOp(':')){i++;const it=expr();need(')');return{k:'foreach',t,n,it,body:stmt(),line}}i=save}
+   let init=[];if(!isOp(';')){if(looksDecl())init=[localDecl()];else{init.push({k:'expr',e:expr(),line});while(isOp(',')){i++;init.push({k:'expr',e:expr(),line})}}}need(';');
+   const c=isOp(';')?null:expr();need(';');
+   const upd=[];if(!isOp(')')){upd.push(expr());while(isOp(',')){i++;upd.push(expr())}}need(')');
+   return{k:'for',init,c,upd,body:stmt(),line}}
+  if(isKw('switch')){stmtLines.add(line);i++;need('(');const e=expr();need(')');need('{');const cases=[];
+   while(!isOp('}')){if(i>=T.length)fail('reached end of file while parsing');
+    if(isKw('case')){i++;const labs=[expr()];while(isOp(',')){i++;labs.push(expr())}
+     if(isOp('->')){i++;const b=stmt();cases.push({labs,body:[b,{k:'break',line:b.line,silent:true}]});continue}
+     need(':');cases.push({labs,body:[]})}
+    else if(isKw('default')){i++;if(isOp('->')){i++;const b=stmt();cases.push({labs:null,body:[b,{k:'break',line:b.line,silent:true}]});continue}need(':');cases.push({labs:null,body:[]})}
+    else{if(!cases.length)fail("case, default, or '}' expected");cases[cases.length-1].body.push(stmt())}}
+   i++;return{k:'switch',e,cases,line}}
+  if(isKw('break')){stmtLines.add(line);i++;need(';');return{k:'break',line}}
+  if(isKw('continue')){stmtLines.add(line);i++;need(';');return{k:'continue',line}}
+  if(isKw('return')){stmtLines.add(line);i++;const e=isOp(';')?null:expr();need(';');return{k:'return',e,line}}
+  if(isKw('else'))fail("'else' without 'if'");
+  stmtLines.add(line);
+  if(looksDecl()){const d=localDecl();need(';');return d}
+  const e=expr();
+  if(!['assign','pre','post','call','new','thiscall'].includes(e.k)){if(isOp(';'))throw new CE('not a statement',line);}
+  need(';');
+  return{k:'expr',e,line}}
+ function localDecl(){const line=L();let fin=false;if(isKw('final')){i++;fin=true}const t=type();const ds=[];
+  do{if(ds.length)i++;const n=ident();let tt=t;while(isOp('[')){i++;need(']');tt+='[]'}let init=null;if(isOp('=')){i++;init=isOp('{')?arrInit():expr()}ds.push({n,t:tt,init})}while(isOp(','));
+  return{k:'decl',ds,fin,line}}
+ function arrInit(){const s=T[i].s;need('{');const el=[];while(!isOp('}')){el.push(isOp('{')?arrInit():expr());if(isOp(','))i++;else break}need('}');return nd({k:'arrlit',el},s)}
+ const expr=()=>assign();
+ const AOPS=['=','+=','-=','*=','/=','%=','&=','|=','^=','<<=','>>=','>>>='];
+ function assign(){const s=T[i]?T[i].s:0;const l=tern();if(at('op')&&AOPS.includes(T[i].v)){const op=T[i++].v;let x=l;while(x.k==='paren')x=x.e;if(!['var','idx','fld'].includes(x.k))throw new CE('unexpected type\n  required: variable\n  found:    value',L());const r=isOp('{')?arrInit():assign();return nd({k:'assign',op,l,r},s)}return l}
+ function tern(){const s=T[i]?T[i].s:0;const c=bin(0);if(isOp('?')){i++;const a=tern();need(':');const b=tern();return nd({k:'tern',c,a,b},s)}return c}
+ const PREC=[['||'],['&&'],['|'],['^'],['&'],['==','!='],['<','>','<=','>='],['<<','>>','>>>'],['+','-'],['*','/','%']];
+ function bin(p){if(p===PREC.length)return unary();const s=T[i]?T[i].s:0;let l=bin(p+1);while(at('op')&&PREC[p].includes(T[i].v)){const op=T[i++].v;const r=bin(p+1);l=nd({k:'bin',op,l,r},s)}return l}
+ function unary(){const s=T[i]?T[i].s:0;
+  if(at('op')&&['+','-','!','~'].includes(T[i].v)){const op=T[i++].v;const e=unary();return nd({k:'un',op,e},s)}
+  if(isOp('++')||isOp('--')){const op=T[i++].v;const e=unary();return nd({k:'pre',op,e},s)}
+  if(isOp('(')&&pk(1)&&pk(1).t==='kw'&&PRIM.has(pk(1).v)){i++;let t=T[i++].v;while(isOp('[')){i+=2;t+='[]'}need(')');const e=unary();return nd({k:'cast',t,e},s)}
+  return postfix()}
+ function args(){need('(');const a=[];if(!isOp(')')){a.push(expr());while(isOp(',')){i++;a.push(expr())}}need(')');return a}
+ function postfix(){const s=T[i]?T[i].s:0;let e=primary();
+  for(;;){
+   if(isOp('.')){i++;const n=ident();if(isOp('(')){const a=args();e=nd({k:'call',obj:e,n,args:a},s)}else e=nd({k:'fld',obj:e,n},s);continue}
+   if(isOp('[')){i++;const ix=expr();need(']');e=nd({k:'idx',a:e,ix},s);continue}
+   if(isOp('++')||isOp('--')){const op=T[i++].v;e=nd({k:'post',op,e},s);continue}
+   break}
+  return e}
+ function primary(){const t=T[i];if(!t)throw new CE('reached end of file while parsing',T[T.length-1].line);const s=t.s;
+  if(t.t==='lit'){i++;return nd({k:'lit',v:t.v},s)}
+  if(t.t==='kw'&&t.v==='this'){i++;if(isOp('('))return nd({k:'thiscall',args:args()},s);return nd({k:'this'},s)}
+  if(t.t==='kw'&&t.v==='new'){i++;let bt;if(at('kw')&&PRIM.has(T[i].v))bt=T[i++].v;else{bt=ident();skipGen()}
+   if(isOp('('))return nd({k:'new',cls:bt,args:args()},s);
+   const dims=[];let extra=0;
+   while(isOp('[')){i++;if(isOp(']')){i++;extra++}else{if(extra)fail("']' expected");dims.push(expr());need(']')}}
+   if(!dims.length){if(isOp('{')){const a=arrInit();a.t=bt+'[]'.repeat(extra);a.s=s;return a}fail('array dimension missing')}
+   return nd({k:'newarr',bt,dims,extra},s)}
+  if(t.t==='id'){i++;if(isOp('('))return nd({k:'call',obj:null,n:t.v,args:args()},s);return nd({k:'var',n:t.v},s)}
+  if(isOp('(')){i++;const e=expr();need(')');return nd({k:'paren',e},s)}
+  if(t.t==='kw'&&PRIM.has(t.v))fail(`'.class' expected`);
+  fail('illegal start of expression')}
+ while(i<T.length){
+  if(isKw('import')){i++;let nm='';while(i<T.length&&!isOp(';'))nm+=T[i++].v;need(';');imports.push(nm);continue}
+  if(at('id','package')){while(i<T.length&&!isOp(';'))i++;need(';');continue}
+  const line=L();const m=mods();
+  if(!isKw('class'))fail('class, interface, enum, or record expected');i++;
+  const name=ident();let ext=null;if(isKw('extends')){i++;ext=ident()}
+  if(at('id','implements')){i++;ident();while(isOp(',')){i++;ident()}}
+  need('{');const C={name,ext,fields:[],methods:[],ctors:[],line,pub:m.vis==='public'};
+  while(!isOp('}')){if(i>=T.length)throw new CE('reached end of file while parsing',T[T.length-1].line);member(C)}i++;
+  classes.push(C)}
+ return{classes,imports,stmtLines}}
+
+function fmtD(v){if(Number.isNaN(v))return'NaN';if(v===Infinity)return'Infinity';if(v===-Infinity)return'-Infinity';if(v===0)return Object.is(v,-0)?'-0.0':'0.0';
+ const a=Math.abs(v);if(a>=1e7||a<1e-3){let[m,e]=v.toExponential().split('e');if(!m.includes('.'))m+='.0';return m+'E'+(+e)}
+ let s=String(v);if(!s.includes('.'))s+='.0';return s}
+function fmtF(v){if(!Number.isFinite(v)||v===0)return fmtD(v);for(let p=1;p<=9;p++){const x=+v.toPrecision(p);if(Math.fround(x)===v)return fmtD(x)}return fmtD(v)}
+function wrap32(v){v=v%4294967296;if(v>=2147483648)v-=4294967296;else if(v<-2147483648)v+=4294967296;return v}
+function mk(t,v){switch(t){case'int':return{t,v:wrap32(v)};case'char':return{t,v:((v%65536)+65536)%65536};
+ case'byte':{let x=wrap32(v)&255;return{t,v:x>127?x-256:x}}case'short':{let x=wrap32(v)&65535;return{t,v:x>32767?x-65536:x}}
+ case'long':return{t,v:Math.trunc(v)};case'float':return{t,v:Math.fround(v)};default:return{t,v}}}
+function numConv(x,t){if(x.t===t)return x;let v=x.v;
+ if((x.t==='double'||x.t==='float')&&t!=='double'&&t!=='float'){if(Number.isNaN(v))v=0;v=Math.trunc(v);
+  if(t==='long')v=Math.max(-9223372036854775808,Math.min(9223372036854775807,v));else{v=Math.max(-2147483648,Math.min(2147483647,v));if(t==='int')return{t,v}}}
+ return mk(t,v)}
+const isP=x=>x!==null&&typeof x==='object'&&'t' in x;
+function tyOf(x){if(x===undefined)return'void';if(x===null)return'null';if(isP(x))return x.t;switch(x.k){case'str':return'String';case'arr':return x.et+'[]';case'obj':return x.cls;case'sb':return'StringBuilder';case'scan':return'Scanner';case'rnd':return'Random';default:return'Object'}}
+const B=b=>({t:'boolean',v:!!b});
+const chr=c=>String.fromCharCode(c);
+function primS(v){switch(v.t){case'char':return chr(v.v);case'boolean':return String(v.v);case'double':return fmtD(v.v);case'float':return fmtF(v.v);default:return String(v.v)}}
+function show(v){if(v===undefined)return'(void)';if(v===null)return'null';if(isP(v)){if(v.t==='char'){const m={10:'\\n',9:'\\t',0:'\\u0000',13:'\\r'};return"'"+(m[v.v]||chr(v.v))+"'"}return primS(v)}if(v.k==='str')return JSON.stringify(v.s);if(v.k==='sb')return'StringBuilder "'+v.s+'"';return tyOf(v)+' #'+v.id}
+const hash=id=>((id*2654435761)>>>0).toString(16);
+function arrPfx(et){const m={int:'[I',double:'[D',char:'[C',boolean:'[Z',long:'[J',float:'[F',byte:'[B',short:'[S'};if(m[et])return m[et];if(et.endsWith('[]'))return'['+arrPfx(et.slice(0,-2));return'[L'+(et==='String'?'java.lang.String':et)+';'}
+function cmpStr(a,b){const L=Math.min(a.length,b.length);for(let k=0;k<L;k++){const d=a.charCodeAt(k)-b.charCodeAt(k);if(d)return d}return a.length-b.length}
+function JRandom(seed){const M=(1n<<48n)-1n;let s=(BigInt.asUintN(64,BigInt(Math.trunc(seed)))^0x5DEECE66Dn)&M;
+ const next=bits=>{s=(s*0x5DEECE66Dn+0xBn)&M;return Number(BigInt.asIntN(32,s>>(48n-BigInt(bits))))};
+ return{nextInt(n){if(n===undefined)return next(32);if((n&-n)===n)return Number((BigInt(n)*BigInt(next(31)))>>31n);let bits,val;do{bits=next(31);val=bits%n}while(wrap32(bits-val+(n-1))<0);return val},
+  nextDouble(){return(next(26)*134217728+next(27))*2**-53},nextBoolean(){return next(1)!==0}}}
+
+function run(src,opt={}){
+ const R={out:[],outLen:0,snaps:[],cov:{},err:null,classes:[],stmtLines:new Set(),truncated:false,steps:0};
+ let P;
+ try{P=parse(lex(src))}catch(e){if(e instanceof CE){R.err=e;return R}throw e}
+ R.classes=P.classes;R.stmtLines=P.stmtLines;
+ const CL=new Map();
+ for(const c of P.classes){if(CL.has(c.name)){R.err=new CE(`duplicate class: ${c.name}`,c.line);return R}CL.set(c.name,c)}
+ const hasImport=n=>P.imports.some(s=>s===NEEDIMPORT[n]+'.'+n||s===NEEDIMPORT[n]+'.*');
+ let line=0,steps=0,nid=1,recording=opt.record!==false;
+ const stack=[],statics=new Map(),allocs=[],interned=new Map();
+ const LIMIT=opt.limit||200000,MAXS=opt.maxSnaps||2500;
+ const inp=(opt.stdin||'').replace(/\r/g,'');let ip=0,echoed=0;
+ const xt=opt.xtrace||null;
+ const OUT={k:'out'},IN={k:'in'};
+ const pubC=P.classes.find(c=>c.pub)||P.classes[0];
+ const fileName=opt.file||((pubC?pubC.name:'Main')+'.java');
+ const txt=e=>e&&e.s!=null?src.slice(e.s,e.z):'?';
+ const frame=()=>stack[stack.length-1];
+ const emit=(s,inpt=false)=>{if(!s)return;const last=R.out[R.out.length-1];if(last&&last.inp===inpt)last.s+=s;else R.out.push({s,inp:inpt});R.outLen+=s.length;if(R.outLen>200000)throw thr('ExecutionLimit','Output limit reached — is there an infinite loop?')};
+ const setLine=l=>{line=l;if(stack.length)frame().line=l;R.cov[l]=(R.cov[l]||0)+1};
+ function thr(ex,msg){const e=new RX(ex,msg,line,stack.slice().reverse().map(f=>`${f.cls}.${f.mname}(${fileName}:${f.line})`));if(recording&&!R.snaps.some(s=>s.end))snap(true);return e}
+ const tick=()=>{if(++steps>LIMIT)throw thr('ExecutionLimit',`Stopped after ${LIMIT.toLocaleString()} steps — is there an infinite loop?`)};
+ const newRef=o=>{o.id=nid++;if(o.k==='arr'||o.k==='obj'||o.k==='sb')allocs.push(o);return o};
+ const intern=s=>{if(!interned.has(s))interned.set(s,newRef({k:'str',s}));return interned.get(s)};
+ const newStr=s=>newRef({k:'str',s});
+ const defv=t=>{switch(t){case'int':case'long':case'short':case'byte':return{t,v:0};case'double':case'float':return{t,v:0};case'char':return{t:'char',v:0};case'boolean':return B(false);default:return null}};
+
+ function snap(end){if(!recording)return;if(R.snaps.length>=MAXS){R.truncated=true;return}
+  const seen=new Set(),H=[];
+  const dv=v=>{if(v===undefined)return{k:'u'};if(v===null)return{k:'null'};if(isP(v))return{k:'p',t:v.t,s:show(v)};if(v.k==='str')return{k:'s',s:v.s,id:v.id};if(v.id===0)return{k:'o',s:'String[0]'};if(v.k==='scan'||v.k==='rnd'||v.k==='in'||v.k==='out')return{k:'o',s:tyOf(v)};walk(v);return{k:'r',id:v.id}};
+  const walk=(o,g)=>{if(seen.has(o.id))return;seen.add(o.id);const h={id:o.id,g:!!g};H.push(h);
+   if(o.k==='arr'){h.k='arr';h.t=o.et+'[]';h.a=o.a.map(dv)}else if(o.k==='obj'){h.k='obj';h.cls=o.cls;h.f=[...o.f].map(([n,c])=>[n,c.t,dv(c.v)])}else{h.k='sb';h.s=o.s}};
+  const frames=stack.map(fr=>({label:fr.label,line:fr.line,self:fr.self?dv(fr.self):null,vars:fr.scopes.flatMap(sc=>[...sc].map(([n,c])=>[n,c.t,dv(c.v)]))}));
+  const st=[];for(const[cn,m]of statics)for(const[n,c]of m)st.push([cn+'.'+n,c.t,dv(c.v)]);
+  let gc=0;for(let k=allocs.length-1;k>=0&&gc<16;k--){const o=allocs[k];if(!seen.has(o.id)){gc++;walk(o,true)}}
+  R.snaps.push({line:end?(R.snaps.length?line:line):line,frames,H,st,out:R.outLen,end:!!end})}
+
+ function conv(x,t,ln,mode){
+  if(x===undefined)throw new CE("'void' type not allowed here",ln);
+  if(t==='var')return x;
+  if(PRIM.has(t)){
+   if(x===null||!isP(x))throw new CE(`incompatible types: ${tyOf(x)} cannot be converted to ${t}`,ln);
+   if(x.t===t)return x;
+   if(t==='boolean'||x.t==='boolean')throw new CE(`incompatible types: ${x.t} cannot be converted to ${t}`,ln);
+   const widen=RANK[t]>RANK[x.t]&&t!=='char'&&!(x.t==='char'&&t==='short');
+   if(!widen&&mode!=='cast'&&!(x.lit&&x.t==='int'&&(t==='char'||t==='byte'||t==='short')))throw new CE(`incompatible types: possible lossy conversion from ${x.t} to ${t}`,ln);
+   return numConv(x,t)}
+  if(x===null)return null;
+  if(isP(x)){if(BOX[t]===x.t||t==='Object')return x;throw new CE(`incompatible types: ${x.t} cannot be converted to ${t}`,ln)}
+  const xt=tyOf(x);if(xt===t||t==='Object')return x;
+  throw new CE(`incompatible types: ${xt} cannot be converted to ${t}`,ln)}
+ const castTo=(t,v)=>{if(BOX[t])t=BOX[t];if(!PRIM.has(t))return conv(v,t,line,'assign');if(!isP(v))throw new CE(`incompatible types: ${tyOf(v)} cannot be converted to ${t}`,line);if((t==='boolean')!==(v.t==='boolean'))throw new CE(`incompatible types: ${v.t} cannot be converted to ${t}`,line);return numConv(v,t)};
+ function checkType(t,ln){const b=t.replace(/\[\]/g,'');if(PRIM.has(b)||b==='var'||b==='void'||CL.has(b))return;
+  if(!KNOWN.has(b))throw new CE(`cannot find symbol\n  symbol:   class ${b}`,ln);
+  if(NEEDIMPORT[b]&&!hasImport(b))throw new CE(`cannot find symbol\n  symbol:   class ${b}\n  (add the line: import java.util.${b};)`,ln)}
+ const str=v=>{if(v===undefined)throw new CE("'void' type not allowed here",line);if(v===null)return'null';if(isP(v))return primS(v);
+  switch(v.k){case'str':case'sb':return v.s;case'arr':return arrPfx(v.et)+'@'+hash(v.id);
+   case'obj':{const C=CL.get(v.cls);const m=C&&C.methods.find(m=>m.name==='toString'&&!m.params.length&&!m.static);if(m)return str(invoke(C,m,v,[]));return v.cls+'@'+hash(v.id)}
+   case'scan':return'java.util.Scanner';case'rnd':return'java.util.Random@'+hash(v.id);default:return'?'}};
+ const cond=v=>{if(!isP(v)||v.t!=='boolean')throw new CE(`incompatible types: ${tyOf(v)} cannot be converted to boolean`,line);return v.v};
+ function findLocal(n){const f=frame();for(let k=f.scopes.length-1;k>=0;k--){const c=f.scopes[k].get(n);if(c)return c}return null}
+ const fieldCell=(cls,n)=>{const m=statics.get(cls);return m&&m.get(n)};
+ function lookup(n){const c=findLocal(n);if(c)return c;const f=frame();if(f.self&&f.self.f.has(n))return f.self.f.get(n);const s=fieldCell(f.cls,n);if(s)return s;
+  const C=CL.get(f.cls);if(C&&C.fields.some(x=>x.name===n&&!x.static))throw new CE(`non-static variable ${n} cannot be referenced from a static context`,line);return null}
+ const staticClassName=o=>o.k==='var'&&(CL.has(o.n)||KNOWN.has(o.n))&&!findLocal(o.n)&&!(frame().self&&frame().self.f.has(o.n))&&!fieldCell(frame().cls,o.n)?o.n:null;
+ const privCheck=(cls,n)=>{const f=CL.get(cls).fields.find(x=>x.name===n);if(f&&f.vis==='private'&&frame().cls!==cls)throw new CE(`${n} has private access in ${cls}`,line)};
+ const staticType=e=>{try{if(e.k==='var'){const c=lookup(e.n);return c?c.t:'Object'}if(e.k==='fld'){const cn=e.obj.k==='this'?frame().cls:null;const ot=cn||staticType(e.obj);const C=CL.get(ot);const f=C&&C.fields.find(x=>x.name===e.n);return f?f.type:'Object'}}catch(x){}return'Object'};
+ const uninit=e=>{throw new CE(`variable ${txt(e)} might not have been initialized`,line)};
+ const idxVal=v=>{if(!isP(v)||v.t==='boolean')throw new CE(`incompatible types: ${tyOf(v)} cannot be converted to int`,line);if(v.t==='long'||v.t==='double'||v.t==='float')throw new CE(`incompatible types: possible lossy conversion from ${v.t} to int`,line);return v.v};
+ const chkArr=(a,ex,store)=>{if(a===null)throw thr('NullPointerException',`Cannot ${store?'store to':'load from'} array because "${txt(ex)}" is null`);if(!a||a.k!=='arr')throw new CE(`array required, but ${tyOf(a)} found`,line)};
+ const bounds=(a,ix)=>{if(ix<0||ix>=a.a.length)throw thr('ArrayIndexOutOfBoundsException',`Index ${ix} out of bounds for length ${a.a.length}`)};
+
+ function ev(e){const v=ev0(e);if(xt&&e.s>=xt.s&&e.z<=xt.e)xt.list.push({s:e.s,e:e.z,k:e.k,op:e.op,v:show(v),t:tyOf(v)});return v}
+ function ev0(e){
+  switch(e.k){
+  case'lit':{const v=e.v;if(v.t==='Strlit')return intern(v.s);if(v.t==='null')return null;return v}
+  case'paren':return ev(e.e);
+  case'var':{const c=lookup(e.n);if(!c){if(CL.has(e.n)||KNOWN.has(e.n))throw new CE(`cannot find symbol\n  symbol:   variable ${e.n}`,line);throw new CE(`cannot find symbol\n  symbol:   variable ${e.n}`,line)}if(c.v===undefined)throw new CE(`variable ${e.n} might not have been initialized`,line);return c.v}
+  case'this':{const s=frame().self;if(!s)throw new CE('non-static variable this cannot be referenced from a static context',line);return s}
+  case'fld':return getField(e);
+  case'idx':{const a=ev(e.a);chkArr(a,e.a);const ix=idxVal(ev(e.ix));bounds(a,ix);return a.a[ix]}
+  case'call':return call(e);
+  case'new':return construct(e.cls,e.args.map(ev),e);
+  case'newarr':return newArr(e);
+  case'arrlit':if(!e.t)throw new CE('illegal start of expression — {…} can only start an array in a declaration; use new int[]{…}',line);return arrLit(e,e.t);
+  case'un':return unop(e.op,ev(e.e));
+  case'pre':case'post':{const lv=lval(e.e);const cur=lv.get();if(cur===undefined)uninit(e.e);if(!isP(cur)||cur.t==='boolean')throw new CE(`bad operand type ${tyOf(cur)} for unary operator '${e.op}'`,line);const nv=numConv(arith(e.op[0],cur,{t:'int',v:1}),cur.t);lv.set(nv);return e.k==='pre'?nv:cur}
+  case'cast':return castTo(e.t,ev(e.e));
+  case'bin':return binop(e);
+  case'tern':return cond(ev(e.c))?ev(e.a):ev(e.b);
+  case'assign':return assign(e);
+  case'thiscall':{const f=frame();const C=CL.get(f.cls);const a=e.args.map(ev);const m=pick(C.ctors,a,C.name,C.name);invoke(C,m,f.self,a);return undefined}
+  }
+  throw new CE('unsupported expression',line)}
+ function lval(e){while(e.k==='paren')e=e.e;
+  if(e.k==='var'){const c=lookup(e.n);if(!c)throw new CE(`cannot find symbol\n  symbol:   variable ${e.n}`,line);return{t:c.t,get:()=>c.v,set:v=>{if(c.fin&&c.v!==undefined)throw new CE(`cannot assign a value to final variable ${e.n}`,line);c.v=v}}}
+  if(e.k==='fld'){const c=fieldRef(e);if(!c)throw new CE(`cannot assign a value to ${txt(e)}`,line);return{t:c.t,get:()=>c.v,set:v=>{if(c.fin&&c.done)throw new CE(`cannot assign a value to final variable ${e.n}`,line);c.v=v;c.done=true}}}
+  if(e.k==='idx'){const a=ev(e.a);chkArr(a,e.a,true);const ix=idxVal(ev(e.ix));bounds(a,ix);return{t:a.et,get:()=>a.a[ix],set:v=>{a.a[ix]=v}}}
+  throw new CE('unexpected type\n  required: variable\n  found:    value',line)}
+ function fieldRef(e){const cn=staticClassName(e.obj);
+  if(cn){if(!CL.has(cn))return null;const c=fieldCell(cn,e.n);if(!c){if(CL.get(cn).fields.some(f=>f.name===e.n))throw new CE(`non-static variable ${e.n} cannot be referenced from a static context`,line);throw new CE(`cannot find symbol\n  symbol:   variable ${e.n}\n  location: class ${cn}`,line)}privCheck(cn,e.n);return c}
+  const o=ev(e.obj);
+  if(o===null)throw thr('NullPointerException',`Cannot assign field "${e.n}" because "${txt(e.obj)}" is null`);
+  if(o&&o.k==='obj'){const c=o.f.get(e.n);if(!c)throw new CE(`cannot find symbol\n  symbol:   variable ${e.n}\n  location: class ${o.cls}`,line);privCheck(o.cls,e.n);return c}
+  if(o&&o.k==='arr'&&e.n==='length')throw new CE('cannot assign a value to final variable length',line);
+  throw new CE(`cannot find symbol\n  symbol:   variable ${e.n}`,line)}
+ function getField(e){const cn=staticClassName(e.obj);
+  if(cn&&!CL.has(cn))return builtinField(cn,e.n);
+  if(cn)return fieldRef(e).v;
+  const o=ev(e.obj);
+  if(o===null)throw thr('NullPointerException',`Cannot read field "${e.n}" because "${txt(e.obj)}" is null`);
+  if(isP(o))throw new CE(`${o.t} cannot be dereferenced`,line);
+  if(o.k==='arr'){if(e.n==='length')return{t:'int',v:o.a.length};throw new CE(`cannot find symbol\n  symbol:   variable ${e.n}`,line)}
+  if(o.k==='obj'){const c=o.f.get(e.n);if(!c)throw new CE(`cannot find symbol\n  symbol:   variable ${e.n}\n  location: class ${o.cls}`,line);privCheck(o.cls,e.n);return c.v}
+  if(o.k==='str'&&e.n==='length')throw new CE('cannot find symbol\n  symbol:   variable length\n  (for a String, call the method length() — with parentheses)',line);
+  throw new CE(`cannot find symbol\n  symbol:   variable ${e.n}`,line)}
+ function builtinField(cn,n){const F={Math:{PI:{t:'double',v:Math.PI},E:{t:'double',v:Math.E}},Integer:{MAX_VALUE:{t:'int',v:2147483647},MIN_VALUE:{t:'int',v:-2147483648}},Long:{MAX_VALUE:{t:'long',v:9223372036854775807},MIN_VALUE:{t:'long',v:-9223372036854775808}},
+  Double:{MAX_VALUE:{t:'double',v:Number.MAX_VALUE},MIN_VALUE:{t:'double',v:Number.MIN_VALUE},POSITIVE_INFINITY:{t:'double',v:Infinity},NEGATIVE_INFINITY:{t:'double',v:-Infinity},NaN:{t:'double',v:NaN}},System:{out:OUT,err:OUT,in:IN}};
+  if(F[cn]&&n in F[cn])return F[cn][n];throw new CE(`cannot find symbol\n  symbol:   variable ${n}\n  location: class ${cn}`,line)}
+ function unop(op,v){if(op==='!'){if(!isP(v)||v.t!=='boolean')throw new CE(`bad operand type ${tyOf(v)} for unary operator '!'`,line);return B(!v.v)}
+  if(!isP(v)||v.t==='boolean')throw new CE(`bad operand type ${tyOf(v)} for unary operator '${op}'`,line);
+  const t=(v.t==='char'||v.t==='byte'||v.t==='short')?'int':v.t;
+  if(op==='~'){if(t==='double'||t==='float')throw new CE(`bad operand type ${t} for unary operator '~'`,line);return mk(t,~v.v)}
+  return mk(t,op==='-'?-v.v:v.v)}
+ function arith(op,l,r){
+  const t=(l.t==='double'||r.t==='double')?'double':(l.t==='float'||r.t==='float')?'float':(l.t==='long'||r.t==='long')?'long':'int';
+  const x=l.v,y=r.v;let v;const fl=t==='double'||t==='float';
+  switch(op){case'+':v=x+y;break;case'-':v=x-y;break;case'*':v=t==='int'?Math.imul(x,y):x*y;break;
+  case'/':if(!fl){if(y===0)throw thr('ArithmeticException','/ by zero');v=Math.trunc(x/y)}else v=x/y;break;
+  case'%':if(!fl&&y===0)throw thr('ArithmeticException','/ by zero');v=x%y;break;
+  case'&':case'|':case'^':case'<<':case'>>':case'>>>':if(fl)throw new CE(`bad operand types for binary operator '${op}'`,line);v=op==='&'?x&y:op==='|'?x|y:op==='^'?x^y:op==='<<'?x<<y:op==='>>'?x>>y:x>>>y;break;
+  default:throw new CE(`bad operator ${op}`,line)}
+  return mk(t,v)}
+ function binv(op,l,r){
+  if(l===undefined||r===undefined)throw new CE("'void' type not allowed here",line);
+  if(op==='+'&&((l&&l.k==='str')||(r&&r.k==='str')))return newStr(str(l)+str(r));
+  if(op==='=='||op==='!='){let eq;if(isP(l)&&isP(r)){if((l.t==='boolean')!==(r.t==='boolean'))throw new CE(`incomparable types: ${l.t} and ${r.t}`,line);eq=l.v===r.v}else if(isP(l)||isP(r)){if(l===null||r===null)throw new CE(`bad operand types for binary operator '${op}'`,line);throw new CE(`incomparable types: ${tyOf(l)} and ${tyOf(r)}`,line)}else eq=l===r;return B(op==='=='?eq:!eq)}
+  if(!isP(l)||!isP(r))throw new CE(`bad operand types for binary operator '${op}'\n  first type:  ${tyOf(l)}\n  second type: ${tyOf(r)}`,line);
+  if(l.t==='boolean'||r.t==='boolean'){if(l.t===r.t&&(op==='&'||op==='|'||op==='^'))return B(op==='&'?l.v&&r.v:op==='|'?l.v||r.v:l.v!==r.v);throw new CE(`bad operand types for binary operator '${op}'\n  first type:  ${l.t}\n  second type: ${r.t}`,line)}
+  if(op==='<')return B(l.v<r.v);if(op==='>')return B(l.v>r.v);if(op==='<=')return B(l.v<=r.v);if(op==='>=')return B(l.v>=r.v);
+  return arith(op,l,r)}
+ function binop(e){const op=e.op;
+  if(op==='&&'||op==='||'){const l=ev(e.l);if(!isP(l)||l.t!=='boolean')throw new CE(`bad operand types for binary operator '${op}'`,line);if(op==='&&'&&!l.v)return B(false);if(op==='||'&&l.v)return B(true);const r=ev(e.r);if(!isP(r)||r.t!=='boolean')throw new CE(`bad operand types for binary operator '${op}'`,line);return B(r.v)}
+  return binv(op,ev(e.l),ev(e.r))}
+ function assign(e){const lv=lval(e.l);
+  if(e.op==='='){let v;if(e.r.k==='arrlit'&&!e.r.t)throw new CE('illegal start of expression — {…} can only start an array in a declaration; use new int[]{…}',line);v=ev(e.r);const cv=conv(v,lv.t,line,'assign');lv.set(cv);return cv}
+  const cur=lv.get();if(cur===undefined)uninit(e.l);const r=ev(e.r);const op=e.op.slice(0,-1);let res=binv(op,cur,r);
+  if(lv.t==='String'){if(op!=='+')throw new CE(`bad operand types for binary operator '${op}'`,line);lv.set(res);return res}
+  res=castTo(lv.t,res);lv.set(res);return res}
+ function newArr(e){checkType(e.bt,line);
+  const dims=e.dims.map(d=>{const v=idxVal(ev(d));if(v<0)throw thr('NegativeArraySizeException',String(v));return v});
+  const make=lvl=>{const et=e.bt+'[]'.repeat(dims.length-lvl-1+e.extra);const arr=newRef({k:'arr',et,a:[]});for(let q=0;q<dims[lvl];q++)arr.a.push(lvl<dims.length-1?make(lvl+1):defv(et));return arr};
+  return make(0)}
+ function arrLit(e,t){if(!t.endsWith('[]'))throw new CE(`illegal initializer for ${t}`,line);const et=t.slice(0,-2);const arr=newRef({k:'arr',et,a:[]});
+  for(const el of e.el)arr.a.push(el.k==='arrlit'&&!el.t?arrLit(el,et):conv(ev(el),et,line,'assign'));return arr}
+ function compat(a,p){if(a===p)return 0;
+  if(PRIM.has(p)){if(!PRIM.has(a)||a==='boolean'||p==='boolean')return Infinity;if(RANK[p]>RANK[a]&&p!=='char'&&!(a==='char'&&p==='short'))return RANK[p]-RANK[a];return Infinity}
+  if(a==='null')return 0;if(p==='Object')return 20;if(BOX[p]===a)return 10;return Infinity}
+ const sig=m=>`${m.name}(${m.params.map(p=>p.t).join(',')})`;
+ function pick(cands,a,name,cn){const at=a.map(tyOf);let best=null,bs=Infinity,tie=false;
+  for(const m of cands){if(m.params.length!==a.length)continue;let s=0;for(let j=0;j<a.length&&s<Infinity;j++)s+=compat(at[j],m.params[j].t);if(s<bs){bs=s;best=m;tie=false}else if(s===bs&&s<Infinity)tie=true}
+  if(!best){if(cands.length===1){const m0=cands[0];throw new CE(`${m0.ctor?'constructor':'method'} ${name} in class ${cn} cannot be applied to given types;\n  required: ${m0.params.map(p=>p.t).join(',')||'no arguments'}\n  found:    ${at.join(',')||'no arguments'}`,line)}
+   throw new CE(`no suitable ${cands[0]&&cands[0].ctor?'constructor':'method'} found for ${name}(${at.join(',')})`,line)}
+  if(tie)throw new CE(`reference to ${name} is ambiguous`,line);return best}
+ function invoke(C,m,self,a){
+  if(stack.length>=900)throw thr('StackOverflowError','');
+  const callLine=line;const sc=new Map();
+  const fr={label:m.ctor?`new ${C.name}(${m.params.map(p=>p.t).join(', ')})`:(m.name==='main'&&m.static?'main':`${m.static?'':C.name+'.'}${m.name}(${m.params.map(p=>p.t).join(', ')})`),cls:C.name,mname:m.ctor?'<init>':m.name,scopes:[sc],self,line:m.line,isMain:!!m.isMain};
+  m.params.forEach((p,j)=>sc.set(p.n,{t:p.t,v:conv(a[j],p.t,callLine,'assign')}));
+  stack.push(fr);
+  try{
+   if(m.ctor){const f0=m.body.b[0];if(!(f0&&f0.k==='expr'&&f0.e.k==='thiscall'))initFields(C,self)}
+   if(m.isMain){tick();for(const x of m.body.b)exec(x);if(recording&&!R.snaps.some(s=>s.end))snap(true)}else exec(m.body);
+   if(m.ret&&m.ret!=='void'&&!m.ctor)throw new CE('missing return statement',m.endLine||m.line);
+   return undefined}
+  catch(x){
+   if(x instanceof Ret){if(m.ctor||!m.ret||m.ret==='void'){if(x.v!==undefined)throw new CE('incompatible types: unexpected return value',x.line);return undefined}if(x.v===undefined)throw new CE('missing return value',x.line);return conv(x.v,m.ret,x.line,'assign')}
+   if(x===BRK)throw new CE('break outside switch or loop',line);if(x===CNT)throw new CE('continue outside of loop',line);
+   throw x}
+  finally{stack.pop();line=callLine;if(stack.length)frame().line=callLine}}
+ function initFields(C,o){for(const f of C.fields)if(!f.static&&f.init){setLine(f.line);const c=o.f.get(f.name);c.v=f.init.k==='arrlit'&&!f.init.t?arrLit(f.init,f.type):conv(ev(f.init),f.type,f.line,'assign');c.done=true}}
+ function construct(cn,a,e){
+  if(cn==='Scanner'){checkType('Scanner',line);if(a[0]!==IN)throw new CE('this lab only supports new Scanner(System.in)',line);return newRef({k:'scan'})}
+  if(cn==='StringBuilder')return newRef({k:'sb',s:a.length&&a[0]&&a[0].k==='str'?a[0].s:''});
+  if(cn==='String'){if(!a.length)return newStr('');if(a[0]&&a[0].k==='str')return newStr(a[0].s);if(a[0]&&a[0].k==='arr'&&a[0].et==='char')return newStr(a[0].a.map(x=>chr(x.v)).join(''));throw new CE('no suitable constructor found for String',line)}
+  if(cn==='Random'){checkType('Random',line);return newRef({k:'rnd',g:JRandom(a.length?a[0].v:Date.now())})}
+  const C=CL.get(cn);if(!C)throw new CE(`cannot find symbol\n  symbol:   class ${cn}`,line);
+  const o=newRef({k:'obj',cls:cn,f:new Map()});
+  for(const f of C.fields)if(!f.static)o.f.set(f.name,{t:f.type,v:defv(f.type),fin:f.final});
+  if(!C.ctors.length){if(a.length)throw new CE(`constructor ${cn} in class ${cn} cannot be applied to given types;\n  required: no arguments\n  found:    ${a.map(tyOf).join(',')}`,line);const sv=stack.length;stack.push({label:`new ${cn}()`,cls:cn,mname:'<init>',scopes:[new Map()],self:o,line});try{initFields(C,o)}finally{stack.length=sv}return o}
+  const m=pick(C.ctors,a,cn,cn);if(m.vis==='private'&&frame().cls!==cn)throw new CE(`${cn}(${m.params.map(p=>p.t).join(',')}) has private access in ${cn}`,line);
+  invoke(C,m,o,a);return o}
+ function call(e){
+  const A=()=>e.args.map(ev);
+  if(!e.obj){const C=CL.get(frame().cls);const cands=C.methods.filter(m=>m.name===e.n);const a=A();if(!cands.length)throw new CE(`cannot find symbol\n  symbol:   method ${e.n}(${a.map(tyOf).join(',')})\n  location: class ${C.name}`,line);
+   const m=pick(cands,a,e.n,C.name);if(!m.static){const s=frame().self;if(!s)throw new CE(`non-static method ${sig(m)} cannot be referenced from a static context`,line);return invoke(C,m,s,a)}return invoke(C,m,null,a)}
+  const o=e.obj;
+  if(o.k==='fld'&&o.obj.k==='var'&&o.obj.n==='System'&&staticClassName(o.obj)&&(o.n==='out'||o.n==='err'))return printCall(e.n,A());
+  const cn=staticClassName(o);
+  if(cn){const a=A();if(CL.has(cn)){const C=CL.get(cn);const cands=C.methods.filter(m=>m.name===e.n);if(!cands.length)throw new CE(`cannot find symbol\n  symbol:   method ${e.n}(${a.map(tyOf).join(',')})\n  location: class ${cn}`,line);
+    const m=pick(cands,a,e.n,cn);if(!m.static)throw new CE(`non-static method ${sig(m)} cannot be referenced from a static context`,line);if(m.vis==='private'&&frame().cls!==cn)throw new CE(`${sig(m)} has private access in ${cn}`,line);return invoke(C,m,null,a)}
+   return builtinStatic(cn,e.n,a)}
+  const t=ev(o);const a=A();return callOn(t,e.n,a,e)}
+ function printCall(n,a){
+  if(n==='println'){if(a.length>1)throw new CE('no suitable method found for println',line);if(!a.length){emit('\n');return}const v=a[0];emit((v&&v.k==='arr'&&v.et==='char'?v.a.map(x=>chr(x.v)).join(''):str(v))+'\n');return}
+  if(n==='print'){if(a.length!==1)throw new CE(`no suitable method found for print(${a.map(tyOf).join(',')||'no arguments'})`,line);const v=a[0];emit(v&&v.k==='arr'&&v.et==='char'?v.a.map(x=>chr(x.v)).join(''):str(v));return}
+  if(n==='printf'||n==='format'){if(!a.length||!a[0]||a[0].k!=='str')throw new CE('no suitable method found for printf',line);emit(format(a[0].s,a.slice(1)));return}
+  throw new CE(`cannot find symbol\n  symbol:   method ${n}\n  location: variable out of type PrintStream`,line)}
+ const jcls=v=>v===null?'null':isP(v)?({int:'java.lang.Integer',double:'java.lang.Double',char:'java.lang.Character',boolean:'java.lang.Boolean',long:'java.lang.Long',float:'java.lang.Float',short:'java.lang.Short',byte:'java.lang.Byte'})[v.t]:v.k==='str'?'java.lang.String':tyOf(v);
+ function format(fmt,args){let ai=0;
+  return fmt.replace(/%([-#+ 0,(]*)(\d+)?(\.\d+)?([a-zA-Z%])/g,(m,fl,w,p,c)=>{
+   const pad=s=>{const W=w?+w:0;if(s.length>=W)return s;if(fl.includes('-'))return s+' '.repeat(W-s.length);if(fl.includes('0')&&c!=='s'&&c!=='S'){const sg=s[0]==='-'||s[0]==='+';return(sg?s[0]:'')+'0'.repeat(W-s.length)+(sg?s.slice(1):s)}return' '.repeat(W-s.length)+s};
+   if(c==='n')return'\n';if(c==='%')return pad('%');
+   const lc=c.toLowerCase();if(!'dfsecbxo'.includes(lc))throw thr('UnknownFormatConversionException',`Conversion = '${c}'`);
+   if(ai>=args.length)throw thr('MissingFormatArgumentException',`Format specifier '${m}'`);
+   const v=args[ai++];let s;
+   const grp=x=>x.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+   switch(lc){
+    case'd':case'x':case'o':if(!isP(v)||!['int','long','short','byte'].includes(v.t))throw thr('IllegalFormatConversionException',`${c} != ${jcls(v)}`);
+     if(lc==='d'){s=String(Math.abs(v.v));if(fl.includes(','))s=grp(s);s=(v.v<0?'-':fl.includes('+')?'+':'')+s}else s=(v.t==='long'?v.v:v.v>>>0).toString(lc==='x'?16:8);break;
+    case'f':case'e':{if(!isP(v)||!['double','float'].includes(v.t))throw thr('IllegalFormatConversionException',`${c} != ${jcls(v)}`);const pr=p?+p.slice(1):6;const x=Math.abs(v.v);
+     if(lc==='f'){s=x.toFixed(pr);if(fl.includes(',')){const[ip2,fp]=s.split('.');s=grp(ip2)+(fp!==undefined?'.'+fp:'')}}else{s=x.toExponential(pr).replace(/e([+-])(\d)$/,'e$10$2')}
+     s=(v.v<0?'-':fl.includes('+')?'+':'')+s;break}
+    case's':s=v===null?'null':str(v);if(p)s=s.slice(0,+p.slice(1));break;
+    case'c':if(!isP(v)||!['char','int','short','byte'].includes(v.t))throw thr('IllegalFormatConversionException',`c != ${jcls(v)}`);s=chr(v.v);break;
+    case'b':s=v===null?'false':(isP(v)&&v.t==='boolean')?String(v.v):'true';break}
+   if(c!==lc)s=s.toUpperCase();return pad(s)})}
+ const argN=(a,k,n,cn)=>{if(a.length!==k)throw new CE(`method ${n} in class ${cn} cannot be applied to given types (needs ${k} argument${k===1?'':'s'}, found ${a.length})`,line)};
+ const num=v=>{if(!isP(v)||v.t==='boolean')throw new CE(`incompatible types: ${tyOf(v)} cannot be converted to double`,line);return v.v};
+ const promT=(a,b)=>[a,b].some(x=>x.t==='double')?'double':[a,b].some(x=>x.t==='float')?'float':[a,b].some(x=>x.t==='long')?'long':'int';
+ const S=v=>{if(v===null)throw thr('NullPointerException','');if(v&&v.k==='str')return v.s;if(isP(v)&&v.t==='char')return chr(v.v);throw new CE(`incompatible types: ${tyOf(v)} cannot be converted to String`,line)};
+ const I=v=>{if(!isP(v)||!['int','char','short','byte'].includes(v.t))throw new CE(`incompatible types: ${tyOf(v)} cannot be converted to int`,line);return v.v};
+ function builtinStatic(cn,n,a){
+  const D=v=>({t:'double',v});
+  if(cn==='Math'){
+   const one=['sqrt','cbrt','exp','log','log10','sin','cos','tan','asin','acos','atan','ceil','floor'];
+   if(one.includes(n)){argN(a,1,n,cn);return D(Math[n](num(a[0])))}
+   switch(n){
+    case'abs':{argN(a,1,n,cn);const v=a[0];num(v);const t=['char','byte','short'].includes(v.t)?'int':v.t;return mk(t,Math.abs(v.v))}
+    case'max':case'min':{argN(a,2,n,cn);const t=promT(a[0],a[1]);return numConv(D(Math[n](num(a[0]),num(a[1]))),t)}
+    case'pow':argN(a,2,n,cn);return D(Math.pow(num(a[0]),num(a[1])));
+    case'hypot':case'atan2':argN(a,2,n,cn);return D(Math[n](num(a[0]),num(a[1])));
+    case'toRadians':argN(a,1,n,cn);return D(num(a[0])*Math.PI/180);
+    case'toDegrees':argN(a,1,n,cn);return D(num(a[0])*180/Math.PI);
+    case'signum':argN(a,1,n,cn);return D(Math.sign(num(a[0])));
+    case'rint':{argN(a,1,n,cn);const x=num(a[0]);let r=Math.round(x);if(Math.abs(x%1)===0.5)r=2*Math.round(x/2);return D(r)}
+    case'round':{argN(a,1,n,cn);const x=num(a[0]);const r=Number.isNaN(x)?0:Math.floor(x+0.5);return a[0].t==='float'?mk('int',r):{t:'long',v:r}}
+    case'random':argN(a,0,n,cn);return D(Math.random());
+   }}
+  if(cn==='Integer'||cn==='Long'){
+   const T=cn==='Integer'?'int':'long';
+   switch(n){
+    case'parseInt':case'parseLong':case'valueOf':{if(a[0]&&isP(a[0]))return conv(a[0],T,line,'assign');const s=S(a[0]);const rad=a[1]?I(a[1]):10;const ok=rad===10?/^[+-]?\d+$/.test(s):new RegExp(`^[+-]?[0-9a-z]+$`,'i').test(s)&&!isNaN(parseInt(s,rad));const v=parseInt(s,rad);if(!ok||isNaN(v)||(T==='int'&&(v>2147483647||v<-2147483648)))throw thr('NumberFormatException',`For input string: "${s}"${rad!==10?` under radix ${rad}`:''}`);return{t:T,v}}
+    case'toString':return newStr(a.length>1?a[0].v.toString(I(a[1])):str(a[0]));
+    case'toBinaryString':return newStr((a[0].v>>>0).toString(2));
+    case'toHexString':return newStr((a[0].v>>>0).toString(16));
+    case'toOctalString':return newStr((a[0].v>>>0).toString(8));
+    case'max':case'min':return mk(T,Math[n](num(a[0]),num(a[1])));
+    case'compare':return mk('int',Math.sign(num(a[0])-num(a[1])));
+   }}
+  if(cn==='Double'){switch(n){
+   case'parseDouble':case'valueOf':{if(a[0]&&isP(a[0]))return conv(a[0],'double',line,'assign');const s=S(a[0]).trim();if(!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?[dDfF]?$/.test(s)&&!/^[+-]?(Infinity|NaN)$/.test(s))throw thr('NumberFormatException',s===''?'empty String':`For input string: "${s}"`);return D(parseFloat(s))}
+   case'toString':return newStr(str(a[0]));case'isNaN':return B(Number.isNaN(num(a[0])));
+   case'compare':return mk('int',Math.sign(num(a[0])-num(a[1])));case'max':case'min':return D(Math[n](num(a[0]),num(a[1])))}}
+  if(cn==='Boolean'&&n==='parseBoolean')return B(a[0]&&a[0].k==='str'&&a[0].s.toLowerCase()==='true');
+  if(cn==='Character'){argN(a,1,n,cn);const v=a[0];if(!isP(v))throw new CE(`incompatible types: ${tyOf(v)} cannot be converted to char`,line);const c=chr(v.v);
+   switch(n){case'isDigit':return B(/[0-9]/.test(c));case'isLetter':case'isAlphabetic':return B(/\p{L}/u.test(c));case'isLetterOrDigit':return B(/[\p{L}0-9]/u.test(c));
+    case'isUpperCase':return B(/\p{Lu}/u.test(c));case'isLowerCase':return B(/\p{Ll}/u.test(c));case'isWhitespace':return B(/[ \t\n\r\f\v\u001c-\u001f]/.test(c));
+    case'toUpperCase':return mk(v.t==='char'?'char':'int',c.toUpperCase().charCodeAt(0));case'toLowerCase':return mk(v.t==='char'?'char':'int',c.toLowerCase().charCodeAt(0));
+    case'getNumericValue':{const d=parseInt(c,36);return mk('int',isNaN(d)?-1:d)}case'toString':case'valueOf':return n==='toString'?newStr(c):v}}
+  if(cn==='String'){switch(n){case'valueOf':argN(a,1,n,cn);{const v=a[0];return newStr(v&&v.k==='arr'&&v.et==='char'?v.a.map(x=>chr(x.v)).join(''):str(v))}
+   case'format':if(!a[0]||a[0].k!=='str')throw new CE('no suitable method found for format',line);return newStr(format(a[0].s,a.slice(1)));
+   case'join':{const d=S(a[0]);const rest=a.length===2&&a[1]&&a[1].k==='arr'?a[1].a:a.slice(1);return newStr(rest.map(str).join(d))}}}
+  if(cn==='Arrays'){checkType('Arrays',line);const arr=a[0];if(arr===null)throw thr('NullPointerException','');
+   const isArr=x=>x&&x.k==='arr';if(!isArr(arr))throw new CE(`no suitable method found for ${n}(${a.map(tyOf).join(',')})`,line);
+   switch(n){
+    case'toString':return newStr('['+arr.a.map(str).join(', ')+']');
+    case'deepToString':{const d=x=>x&&x.k==='arr'?'['+x.a.map(d).join(', ')+']':str(x);return newStr(d(arr))}
+    case'sort':{const lo=a.length>1?I(a[1]):0,hi=a.length>2?I(a[2]):arr.a.length;const part=arr.a.slice(lo,hi);part.sort((x,y)=>x&&x.k==='str'?cmpStr(x.s,y.s):(x.v<y.v?-1:x.v>y.v?1:0));arr.a.splice(lo,hi-lo,...part);return undefined}
+    case'fill':{if(a.length===2){const v=conv(a[1],arr.et,line,'assign');arr.a=arr.a.map(()=>v)}else{const lo=I(a[1]),hi=I(a[2]);const v=conv(a[3],arr.et,line,'assign');for(let k=lo;k<hi;k++)arr.a[k]=v}return undefined}
+    case'copyOf':case'copyOfRange':{const lo=n==='copyOf'?0:I(a[1]),hi=n==='copyOf'?I(a[1]):I(a[2]);const out=newRef({k:'arr',et:arr.et,a:[]});for(let k=lo;k<hi;k++)out.a.push(k<arr.a.length?arr.a[k]:defv(arr.et));return out}
+    case'equals':{const b=a[1];return B(isArr(b)&&b.a.length===arr.a.length&&arr.a.every((x,k)=>isP(x)?x.v===b.a[k].v:x&&x.k==='str'?b.a[k]&&b.a[k].s===x.s:x===b.a[k]))}
+    case'binarySearch':{const key=a[1];let lo=0,hi=arr.a.length-1;const kv=key.k==='str'?key.s:key.v;while(lo<=hi){const mid=(lo+hi)>>>1;const mv=arr.a[mid].k==='str'?arr.a[mid].s:arr.a[mid].v;const c=typeof mv==='string'?cmpStr(mv,kv):mv-kv;if(c<0)lo=mid+1;else if(c>0)hi=mid-1;else return mk('int',mid)}return mk('int',-(lo+1))}
+   }}
+  if(cn==='System'){switch(n){case'currentTimeMillis':return{t:'long',v:Date.now()};case'nanoTime':return{t:'long',v:Math.round(performance.now()*1e6)};case'exit':throw new Exit();
+   case'arraycopy':{argN(a,5,n,cn);const[src2,sp,dst,dp,len]=a;if(src2===null||dst===null)throw thr('NullPointerException','');const s0=I(sp),d0=I(dp),L=I(len);
+    if(s0<0||d0<0||L<0||s0+L>src2.a.length)throw thr('ArrayIndexOutOfBoundsException',`arraycopy: last source index ${s0+L} out of bounds for ${src2.et}[${src2.a.length}]`);
+    if(d0+L>dst.a.length)throw thr('ArrayIndexOutOfBoundsException',`arraycopy: last destination index ${d0+L} out of bounds for ${dst.et}[${dst.a.length}]`);
+    const tmp=src2.a.slice(s0,s0+L);for(let k=0;k<L;k++)dst.a[d0+k]=tmp[k];return undefined}}}
+  throw new CE(`cannot find symbol\n  symbol:   method ${n}(${a.map(tyOf).join(',')})\n  location: class ${cn}`,line)}
+ function scanTok(){while(ip<inp.length&&/\s/.test(inp[ip]))ip++;if(ip>=inp.length)throw thr('NoSuchElementException','');let q=ip;while(q<inp.length&&!/\s/.test(inp[q]))q++;return[inp.slice(ip,q),q]}
+ function echo(){if(ip<=echoed)return;let end=inp.indexOf('\n',ip-1);if(end<0)end=inp.length;if(end>=echoed){emit(inp.slice(echoed,end)+'\n',true);echoed=end+1}}
+ function callOn(t,n,a,e){
+  if(t===null)throw thr('NullPointerException',`Cannot invoke "${staticType(e.obj)}.${n}()" because "${txt(e.obj)}" is null`);
+  if(isP(t))throw new CE(`${t.t} cannot be dereferenced`,line);
+  const ar=k=>argN(a,k,n,tyOf(t));
+  if(t.k==='str'){const s=t.s;
+   switch(n){
+    case'length':ar(0);return mk('int',s.length);
+    case'charAt':{ar(1);const i2=I(a[0]);if(i2<0||i2>=s.length)throw thr('StringIndexOutOfBoundsException',`Index ${i2} out of bounds for length ${s.length}`);return{t:'char',v:s.charCodeAt(i2)}}
+    case'substring':{const b=I(a[0]),en=a.length>1?I(a[1]):s.length;if(b<0||en>s.length||b>en)throw thr('StringIndexOutOfBoundsException',`begin ${b}, end ${en}, length ${s.length}`);return newStr(s.slice(b,en))}
+    case'indexOf':case'lastIndexOf':{const x=isP(a[0])?chr(a[0].v):S(a[0]);const from=a.length>1?I(a[1]):undefined;return mk('int',n==='indexOf'?s.indexOf(x,from):(from===undefined?s.lastIndexOf(x):s.lastIndexOf(x,from)))}
+    case'toUpperCase':return newStr(s.toUpperCase());case'toLowerCase':return newStr(s.toLowerCase());
+    case'trim':return newStr(s.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g,''));case'strip':return newStr(s.trim());
+    case'isEmpty':return B(!s.length);case'isBlank':return B(!s.trim().length);
+    case'equals':ar(1);return B(a[0]!==null&&a[0].k==='str'&&a[0].s===s);
+    case'equalsIgnoreCase':ar(1);return B(a[0]!==null&&a[0].k==='str'&&a[0].s.toLowerCase()===s.toLowerCase());
+    case'compareTo':ar(1);return mk('int',cmpStr(s,S(a[0])));
+    case'compareToIgnoreCase':ar(1);return mk('int',cmpStr(s.toLowerCase(),S(a[0]).toLowerCase()));
+    case'contains':return B(s.includes(S(a[0])));case'startsWith':return B(s.startsWith(S(a[0])));case'endsWith':return B(s.endsWith(S(a[0])));
+    case'concat':return newStr(s+S(a[0]));
+    case'replace':{const x=isP(a[0])?chr(a[0].v):S(a[0]),y=isP(a[1])?chr(a[1].v):S(a[1]);return newStr(s.split(x).join(y))}
+    case'replaceAll':return newStr(s.replace(new RegExp(S(a[0]),'g'),S(a[1])));
+    case'matches':return B(new RegExp('^(?:'+S(a[0])+')$').test(s));
+    case'split':{let parts=s.split(new RegExp(S(a[0])));while(parts.length>1&&parts[parts.length-1]==='')parts.pop();if(parts.length>1&&parts[0]===''&&s.length&&new RegExp('^(?:'+S(a[0])+')').exec(s)?.[0]==='')parts.shift();return newRef({k:'arr',et:'String',a:parts.map(newStr)})}
+    case'toCharArray':return newRef({k:'arr',et:'char',a:[...s].map(c=>({t:'char',v:c.charCodeAt(0)}))});
+    case'repeat':return newStr(s.repeat(I(a[0])));
+    case'hashCode':{let h=0;for(const c of s)h=wrap32(Math.imul(31,h)+c.charCodeAt(0));return mk('int',h)}
+    case'toString':return t;
+   }
+   throw new CE(`cannot find symbol\n  symbol:   method ${n}(${a.map(tyOf).join(',')})\n  location: class String`,line)}
+  if(t.k==='sb'){
+   switch(n){
+    case'append':ar(1);t.s+=(a[0]&&a[0].k==='arr'&&a[0].et==='char')?a[0].a.map(x=>chr(x.v)).join(''):str(a[0]);return t;
+    case'insert':{const k=I(a[0]);if(k<0||k>t.s.length)throw thr('StringIndexOutOfBoundsException',`offset ${k}, length ${t.s.length}`);t.s=t.s.slice(0,k)+str(a[1])+t.s.slice(k);return t}
+    case'reverse':t.s=[...t.s].reverse().join('');return t;
+    case'toString':return newStr(t.s);case'length':return mk('int',t.s.length);
+    case'charAt':{const k=I(a[0]);if(k<0||k>=t.s.length)throw thr('StringIndexOutOfBoundsException',`index ${k},length ${t.s.length}`);return{t:'char',v:t.s.charCodeAt(k)}}
+    case'setCharAt':{const k=I(a[0]);t.s=t.s.slice(0,k)+chr(a[1].v)+t.s.slice(k+1);return undefined}
+    case'deleteCharAt':{const k=I(a[0]);if(k<0||k>=t.s.length)throw thr('StringIndexOutOfBoundsException',`index ${k},length ${t.s.length}`);t.s=t.s.slice(0,k)+t.s.slice(k+1);return t}
+    case'delete':{const b=I(a[0]),en=Math.min(I(a[1]),t.s.length);t.s=t.s.slice(0,b)+t.s.slice(en);return t}
+    case'replace':{const b=I(a[0]),en=Math.min(I(a[1]),t.s.length);t.s=t.s.slice(0,b)+S(a[2])+t.s.slice(en);return t}
+    case'indexOf':return mk('int',t.s.indexOf(S(a[0])));case'capacity':return mk('int',Math.max(16,t.s.length+16));
+   }
+   throw new CE(`cannot find symbol\n  symbol:   method ${n}\n  location: class StringBuilder`,line)}
+  if(t.k==='scan'){
+   switch(n){
+    case'nextInt':case'nextLong':case'nextShort':case'nextByte':{const[tok,q]=scanTok();if(!/^[+-]?\d+$/.test(tok))throw thr('InputMismatchException',`For input string: "${tok}"`);ip=q;echo();return mk(n==='nextLong'?'long':'int',parseInt(tok,10))}
+    case'nextDouble':case'nextFloat':{const[tok,q]=scanTok();if(!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(tok))throw thr('InputMismatchException',`For input string: "${tok}"`);ip=q;echo();return{t:'double',v:parseFloat(tok)}}
+    case'nextBoolean':{const[tok,q]=scanTok();if(!/^(true|false)$/i.test(tok))throw thr('InputMismatchException',`For input string: "${tok}"`);ip=q;echo();return B(tok.toLowerCase()==='true')}
+    case'next':{const[tok,q]=scanTok();ip=q;echo();return newStr(tok)}
+    case'nextLine':{if(ip>=inp.length)throw thr('NoSuchElementException','No line found');const q=inp.indexOf('\n',ip);let ln;if(q<0){ln=inp.slice(ip);ip=inp.length}else{ln=inp.slice(ip,q);ip=q+1}echo();return newStr(ln)}
+    case'hasNext':case'hasNextInt':case'hasNextDouble':{let q=ip;while(q<inp.length&&/\s/.test(inp[q]))q++;if(q>=inp.length)return B(false);let r=q;while(r<inp.length&&!/\s/.test(inp[r]))r++;const tok=inp.slice(q,r);return B(n==='hasNext'||(n==='hasNextInt'?/^[+-]?\d+$/.test(tok):/^[+-]?(\d+\.?\d*|\.\d+)$/.test(tok)))}
+    case'close':return undefined;
+   }
+   throw new CE(`cannot find symbol\n  symbol:   method ${n}\n  location: class Scanner`,line)}
+  if(t.k==='rnd'){switch(n){case'nextInt':if(a.length&&I(a[0])<=0)throw thr('IllegalArgumentException','bound must be positive');return mk('int',t.g.nextInt(a.length?I(a[0]):undefined));case'nextDouble':return{t:'double',v:t.g.nextDouble()};case'nextBoolean':return B(t.g.nextBoolean())}
+   throw new CE(`cannot find symbol\n  symbol:   method ${n}\n  location: class Random`,line)}
+  if(t.k==='arr'){if(n==='length')throw new CE('cannot find symbol\n  symbol:   method length()\n  (arrays use the field length, with no parentheses)',line);if(n==='clone'){const c=newRef({k:'arr',et:t.et,a:t.a.slice()});return c}if(n==='equals')return B(t===a[0]);throw new CE(`cannot find symbol\n  symbol:   method ${n}`,line)}
+  if(t.k==='obj'){const C=CL.get(t.cls);const cands=C.methods.filter(m=>m.name===n);
+   if(!cands.length){if(n==='toString'&&!a.length)return newStr(t.cls+'@'+hash(t.id));if(n==='equals'&&a.length===1)return B(t===a[0]);if(n==='hashCode'&&!a.length)return mk('int',parseInt(hash(t.id),16)|0);
+    throw new CE(`cannot find symbol\n  symbol:   method ${n}(${a.map(tyOf).join(',')})\n  location: class ${t.cls}`,line)}
+   const m=pick(cands,a,n,t.cls);if(m.vis==='private'&&frame().cls!==t.cls)throw new CE(`${sig(m)} has private access in ${t.cls}`,line);
+   return invoke(C,m,m.static?null:t,a)}
+  throw new CE(`cannot find symbol\n  symbol: method ${n}`,line)}
+
+ function exec(s){
+  tick();
+  switch(s.k){
+  case'block':{const f=frame();f.scopes.push(new Map());try{for(const x of s.b)exec(x)}finally{f.scopes.pop()}return}
+  case'empty':return;
+  case'decl':{setLine(s.line);snap();
+   for(const d of s.ds){let t=d.t;checkType(t,s.line);
+    const f=frame();if(f.scopes.some(sc=>sc.has(d.n)))throw new CE(`variable ${d.n} is already defined in method ${f.mname}`,s.line);
+    let v;if(d.init){if(d.init.k==='arrlit'&&!d.init.t)v=arrLit(d.init,t);else v=ev(d.init);
+     if(t==='var'){if(v===null)throw new CE(`cannot infer type for local variable ${d.n}\n  (variable initializer is 'null')`,s.line);t=tyOf(v)}
+     v=conv(v,t,s.line,'assign')}else if(t==='var')throw new CE(`cannot infer type for local variable ${d.n}`,s.line);
+    f.scopes[f.scopes.length-1].set(d.n,{t,v,fin:s.fin})}
+   return}
+  case'expr':setLine(s.line);snap();ev(s.e);return;
+  case'if':setLine(s.line);snap();if(cond(ev(s.c)))exec(s.th);else if(s.el)exec(s.el);return;
+  case'while':for(;;){setLine(s.line);snap();tick();if(!cond(ev(s.c)))break;try{exec(s.body)}catch(x){if(x===BRK)break;if(x===CNT)continue;throw x}}return;
+  case'do':for(;;){try{exec(s.body)}catch(x){if(x===BRK)break;if(x!==CNT)throw x}setLine(s.wline);snap();tick();if(!cond(ev(s.c)))break}return;
+  case'for':{const f=frame();f.scopes.push(new Map());
+   try{for(const x of s.init){if(x.k==='decl')exec(x);else{setLine(s.line);snap();ev(x.e)}}
+    for(;;){setLine(s.line);snap();tick();if(s.c&&!cond(ev(s.c)))break;try{exec(s.body)}catch(x){if(x===BRK)break;if(x!==CNT)throw x}setLine(s.line);for(const u of s.upd)ev(u)}}
+   finally{f.scopes.pop()}return}
+  case'foreach':{setLine(s.line);snap();const it=ev(s.it);if(it===null)throw thr('NullPointerException',`Cannot read the array length because "${txt(s.it)}" is null`);if(!it||it.k!=='arr')throw new CE(`for-each not applicable to expression type\n  required: array\n  found:    ${tyOf(it)}`,s.line);
+   const f=frame();const t=s.t==='var'?it.et:s.t;checkType(t,s.line);
+   for(let q=0;q<it.a.length;q++){f.scopes.push(new Map());let stop=false;
+    try{setLine(s.line);tick();f.scopes[f.scopes.length-1].set(s.n,{t,v:conv(it.a[q],t,s.line,'assign')});snap();try{exec(s.body)}catch(x){if(x===BRK)stop=true;else if(x!==CNT)throw x}}finally{f.scopes.pop()}
+    if(stop)break}
+   return}
+  case'switch':{setLine(s.line);snap();const v=ev(s.e);let k=-1;
+   for(let q=0;q<s.cases.length&&k<0;q++){const c=s.cases[q];if(c.labs&&c.labs.some(l=>{const lv=ev(l);return isP(v)?(isP(lv)&&lv.v===v.v):(v&&lv&&v.k==='str'&&lv.k==='str'&&v.s===lv.s)}))k=q}
+   if(k<0)k=s.cases.findIndex(c=>!c.labs);if(k<0)return;
+   const f=frame();f.scopes.push(new Map());
+   try{for(let q=k;q<s.cases.length;q++)for(const x of s.cases[q].body)exec(x)}catch(x){if(x!==BRK)throw x}finally{f.scopes.pop()}
+   return}
+  case'break':if(!s.silent){setLine(s.line);snap()}throw BRK;
+  case'continue':setLine(s.line);snap();throw CNT;
+  case'return':{setLine(s.line);snap();const v=s.e?ev(s.e):undefined;throw new Ret(v,s.line)}
+  }
+  throw new CE('unsupported statement',s.line)}
+
+ // static checks on declared types
+ try{for(const C of P.classes){for(const f of C.fields)checkType(f.type,f.line);for(const m of[...C.methods,...C.ctors]){if(m.ret)checkType(m.ret,m.line);for(const p of m.params)checkType(p.t,m.line);if(!m.body)throw new CE('missing method body, or declare abstract',m.line)}}
+  if(opt.file){if(!/\.java$/.test(opt.file))throw new CE(`Class names, '${opt.file}', are only accepted if annotation processing is explicitly requested — the file name must end in .java`,1);const base=opt.file.replace(/\.java$/,'');const pub=P.classes.find(c=>c.pub);if(pub&&pub.name!==base)throw new CE(`class ${pub.name} is public, should be declared in a file named ${pub.name}.java`,pub.line)}}
+ catch(e){if(e instanceof CE){R.err=e;return R}throw e}
+ const mains=P.classes.filter(c=>c.methods.some(m=>m.name==='main'&&m.static&&m.ret==='void'&&m.params.length===1&&m.params[0].t==='String[]'));
+ const mainC=mains.find(c=>c.pub)||mains[0];
+ if(!mainC){const pc=pubC;R.err=new RX(null,`Error: Main method not found in class ${pc?pc.name:'Main'}, please define the main method as:\n   public static void main(String[] args)`,0);return R}
+ const mainM={...mainC.methods.find(m=>m.name==='main'&&m.static&&m.params.length===1&&m.params[0].t==='String[]'),isMain:true};
+ try{
+  const sv=recording;recording=false;
+  for(const C of P.classes){statics.set(C.name,new Map());for(const f of C.fields)if(f.static)statics.get(C.name).set(f.name,{t:f.type,v:defv(f.type),fin:f.final})}
+  for(const C of P.classes){stack.push({label:C.name+' (static)',cls:C.name,mname:'<clinit>',scopes:[new Map()],self:null,line:C.line});
+   try{for(const f of C.fields)if(f.static&&f.init){setLine(f.line);const c=statics.get(C.name).get(f.name);c.v=f.init.k==='arrlit'&&!f.init.t?arrLit(f.init,f.type):conv(ev(f.init),f.type,f.line,'assign');c.done=true}}finally{stack.pop()}}
+  recording=sv;R.cov={};
+  invoke(mainC,mainM,null,[{k:'arr',et:'String',a:[],id:0}]);
+ }catch(x){
+  if(x instanceof Exit){}
+  else if(x instanceof CE){R.err=x;R.out=[];R.outLen=0;R.snaps=[]}
+  else if(x instanceof RX)R.err=x;
+  else if(x instanceof RangeError){R.err=new RX('StackOverflowError','',line,[])}
+  else throw x}
+ R.steps=steps;return R}
+
+function exText(err){if(!err)return'';if(err.ex===null||err.ex===undefined)return err.message;if(err.ex==='ExecutionLimit')return err.message;
+ const pkg=UTILEX.has(err.ex)?'java.util.':'java.lang.';return`Exception in thread "main" ${pkg}${err.ex}${err.message?': '+err.message:''}\n${err.trace.map(t=>'\tat '+t).join('\n')}`}
+return{run,lex,parse,fmtD,show,exText,PRIM}})();
+/*J-END*/
+</script>
+<script type="text/plain" id="src-lisp">/*LISP-START*/
+const LISP=(()=>{
+class Sym{constructor(n){this.n=n}}
+const SYMS=new Map();const S=n=>{n=n.toUpperCase();if(!SYMS.has(n))SYMS.set(n,new Sym(n));return SYMS.get(n)};
+const NIL=[];const T=S('T');
+class Ratio{constructor(n,d){this.n=n;this.d=d}}
+class Chr{constructor(c){this.c=c}}
+class Str{constructor(s){this.s=s}}
+class Vec{constructor(a){this.a=a}}
+class HT{constructor(test){this.m=new Map();this.test=test}}
+class Fn{constructor(name,params,body,env){this.name=name;this.params=params;this.body=body;this.env=env}}
+class LErr extends Error{constructor(kind,m){super(m);this.kind=kind}}
+class RetFrom{constructor(tag,v){this.tag=tag;this.v=v}}
+const isNil=x=>Array.isArray(x)&&x.length===0||x===NIL;
+const tru=x=>!isNil(x);
+const B=b=>b?T:NIL;
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
+function rat(n,d){if(d===0)throw new LErr('DIVISION-BY-ZERO','Arithmetic error DIVISION-BY-ZERO signalled.');if(d<0){n=-n;d=-d}const g=gcd(n,d);n/=g;d/=g;return d===1?n:new Ratio(n,d)}
+const isNum=x=>typeof x==='number'||x instanceof Ratio;
+const toF=x=>x instanceof Ratio?x.n/x.d:x;
+const isInt=x=>typeof x==='number'&&Number.isInteger(x)&&!(x&&x.__f);
+// floats are represented as {f:number}
+class Flt{constructor(v){this.v=v}}
+const num=(x,fn)=>{if(typeof x==='number'||x instanceof Ratio||x instanceof Flt)return x;throw new LErr('TYPE-ERROR',`The value ${pr(x,true)} is not of type NUMBER${fn?' (in '+fn+')':''}`)};
+const fv=x=>x instanceof Flt?x.v:x instanceof Ratio?x.n/x.d:x;
+const anyF=(...a)=>a.some(x=>x instanceof Flt);
+function add(a,b){if(anyF(a,b))return new Flt(fv(a)+fv(b));if(a instanceof Ratio||b instanceof Ratio){const[an,ad]=a instanceof Ratio?[a.n,a.d]:[a,1],[bn,bd]=b instanceof Ratio?[b.n,b.d]:[b,1];return rat(an*bd+bn*ad,ad*bd)}return a+b}
+function neg(a){return a instanceof Flt?new Flt(-a.v):a instanceof Ratio?new Ratio(-a.n,a.d):-a}
+function mul(a,b){if(anyF(a,b))return new Flt(fv(a)*fv(b));if(a instanceof Ratio||b instanceof Ratio){const[an,ad]=a instanceof Ratio?[a.n,a.d]:[a,1],[bn,bd]=b instanceof Ratio?[b.n,b.d]:[b,1];return rat(an*bn,ad*bd)}return a*b}
+function div(a,b){if(anyF(a,b)){if(fv(b)===0)throw new LErr('DIVISION-BY-ZERO','Arithmetic error DIVISION-BY-ZERO signalled.');return new Flt(fv(a)/fv(b))}const[an,ad]=a instanceof Ratio?[a.n,a.d]:[a,1],[bn,bd]=b instanceof Ratio?[b.n,b.d]:[b,1];if(bn===0)throw new LErr('DIVISION-BY-ZERO','Arithmetic error DIVISION-BY-ZERO signalled.');return rat(an*bd,ad*bn)}
+const cmp=(a,b)=>fv(a)-fv(b);
+function fmtFloat(v){if(!Number.isFinite(v))return v>0?'#.DOUBLE-FLOAT-POSITIVE-INFINITY':'#.DOUBLE-FLOAT-NEGATIVE-INFINITY';let s=String(v);if(/e/.test(s)){let[m,e]=s.split('e');if(!m.includes('.'))m+='.0';return m+'d'+(+e)}if(!s.includes('.'))s+='.0';return s}
+function pr(x,readably){
+ if(isNil(x))return'NIL';
+ if(typeof x==='number')return String(x);
+ if(x instanceof Flt)return fmtFloat(x.v);
+ if(x instanceof Ratio)return x.n+'/'+x.d;
+ if(x instanceof Sym)return x.n;
+ if(x instanceof Str)return readably?JSON.stringify(x.s):x.s;
+ if(x instanceof Chr)return readably?'#\\'+({' ':'Space','\n':'Newline','\t':'Tab'}[x.c]||x.c):x.c;
+ if(x instanceof Vec)return'#('+x.a.map(e=>pr(e,readably)).join(' ')+')';
+ if(x instanceof HT)return'#<HASH-TABLE :COUNT '+x.m.size+'>';
+ if(x instanceof Fn)return'#<FUNCTION '+(x.name||'(LAMBDA)')+'>';
+ if(typeof x==='function')return'#<FUNCTION '+(x.lname||'BUILTIN')+'>';
+ if(Array.isArray(x)){if(x.length===2&&x[0]===S('QUOTE'))return"'"+pr(x[1],readably);if(x.length===2&&x[0]===S('FUNCTION'))return"#'"+pr(x[1],readably);if(x.dot)return'('+x.slice(0,-1).map(e=>pr(e,readably)).join(' ')+' . '+pr(x[x.length-1],readably)+')';return'('+x.map(e=>pr(e,readably)).join(' ')+')'}
+ return String(x)}
+// reader
+function reader(src){let i=0;const n=src.length;
+ const ws=()=>{for(;;){while(i<n&&/\s/.test(src[i]))i++;if(src[i]===';'){while(i<n&&src[i]!=='\n')i++;continue}if(src[i]==='#'&&src[i+1]==='|'){const e=src.indexOf('|#',i+2);i=e<0?n:e+2;continue}break}};
+ const read=()=>{ws();if(i>=n)return undefined;const c=src[i];
+  if(c==='('){i++;const l=[];for(;;){ws();if(i>=n)throw new LErr('READER-ERROR','end of file inside a list: missing )');if(src[i]===')'){i++;return l}
+    if(src[i]==='.'&&/[\s()]/.test(src[i+1]||' ')){i++;const tail=read();ws();if(src[i]!==')')throw new LErr('READER-ERROR','bad dotted list');i++;if(Array.isArray(tail)){const r=l.concat(tail);if(tail.dot)r.dot=true;return r}const r=l.concat([tail]);r.dot=true;return r}
+    l.push(read())}}
+  if(c===')'){i++;throw new LErr('READER-ERROR','unmatched close parenthesis')}
+  if(c==="'"){i++;return[S('QUOTE'),read()]}
+  if(c==='`'){i++;return[S('QUASIQUOTE'),read()]}
+  if(c===','){i++;if(src[i]==='@'){i++;return[S('UNQUOTE-SPLICING'),read()]}return[S('UNQUOTE'),read()]}
+  if(c==='"'){i++;let s='';while(i<n&&src[i]!=='"'){if(src[i]==='\\')i++;s+=src[i++]}if(i>=n)throw new LErr('READER-ERROR','end of file inside a string');i++;return new Str(s)}
+  if(c==='#'){if(src[i+1]==="'"){i+=2;return[S('FUNCTION'),read()]}
+   if(src[i+1]==='\\'){i+=2;let t=src[i++];while(i<n&&/[A-Za-z0-9-]/.test(src[i])&&/[A-Za-z]/.test(t))t+=src[i++];const nm={space:' ',newline:'\n',tab:'\t',return:'\r'}[t.toLowerCase()];return new Chr(t.length>1?(nm||t[0]):t)}
+   if(src[i+1]==='('){i++;const l=read();return new Vec(l)}}
+  let t='';while(i<n&&!/[\s()'"`,;]/.test(src[i]))t+=src[i++];
+  if(/^[+-]?\d+\.?$/.test(t))return parseInt(t,10);
+  if(/^[+-]?\d+\/\d+$/.test(t)){const[a,b]=t.split('/');return rat(+a,+b)}
+  if(/^[+-]?(\d+\.\d*|\.\d+|\d+)([eEdD][+-]?\d+)?$/.test(t))return new Flt(parseFloat(t.replace(/[dD]/,'e')));
+  if(t[0]==='|'&&t.endsWith('|'))return S(t.slice(1,-1));
+  return S(t)};
+ return{read,pos:()=>i,set:p=>{i=p},more:()=>{ws();return i<n}}}
+
+function run(src,stdin,opt={}){
+ const LIMIT=opt.limit||3000000;let steps=0;let out='';const emit=s=>{out+=s;if(out.length>200000)throw new LErr('OUTPUT','Output limit reached')};
+ let col0=true;const write=s=>{if(!s)return;emit(s);col0=s.endsWith('\n')};
+ const inR=reader(stdin||'');let inLinePos=0;
+ const G=new Map();const FN=new Map();
+ const env0={v:G,p:null};
+ const look=(s,e)=>{for(let x=e;x;x=x.p)if(x.v.has(s))return x;return null};
+ const getV=(s,e)=>{if(s===T)return T;if(s.n==='NIL')return NIL;if(s.n[0]===':')return s;const x=look(s,e);if(!x)throw new LErr('UNBOUND-VARIABLE',`The variable ${s.n} is unbound.`);return x.v.get(s)};
+ const setV=(s,v,e)=>{const x=look(s,e);(x?x.v:G).set(s,v);return v};
+ const getF=(s,e)=>{if(e)for(let x=e;x;x=x.p)if(x.f&&x.f.has(s))return x.f.get(s);if(FN.has(s))return FN.get(s);if(BI[s.n])return BI[s.n];throw new LErr('UNDEFINED-FUNCTION',`The function COMMON-LISP-USER::${s.n} is undefined.`)};
+ const fnOf=(x,e)=>{if(x instanceof Fn||typeof x==='function')return x;if(x instanceof Sym)return getF(x,null);throw new LErr('TYPE-ERROR',`${pr(x,true)} is not a function`)};
+ const L=x=>{if(isNil(x))return[];if(!Array.isArray(x))throw new LErr('TYPE-ERROR',`The value ${pr(x,true)} is not of type LIST`);return x};
+ const STR=x=>{if(x instanceof Str)return x.s;if(x instanceof Sym)return x.n;if(x instanceof Chr)return x.c;throw new LErr('TYPE-ERROR',`The value ${pr(x,true)} is not of type STRING`)};
+ const INT=x=>{if(typeof x!=='number')throw new LErr('TYPE-ERROR',`The value ${pr(x,true)} is not of type INTEGER`);return x};
+ const seqArr=x=>x instanceof Str?[...x.s].map(c=>new Chr(c)):x instanceof Vec?x.a:L(x);
+ const fromLike=(like,arr)=>like instanceof Str?new Str(arr.map(c=>c.c).join('')):like instanceof Vec?new Vec(arr):arr;
+ function apply(f,args){f=fnOf(f);if(typeof f==='function')return f(...args);
+  if(++depth>8000)throw new LErr('STORAGE-CONDITION','Control stack exhausted (no more space for function call frames). Is the recursion infinite?');
+  try{const e={v:new Map(),p:f.env};bindParams(f.params,args,e,f.name);let r=NIL;
+   try{for(const x of f.body)r=ev(x,e)}catch(x){if(x instanceof RetFrom&&f.name&&x.tag===f.name)return x.v;throw x}return r}finally{depth--}}
+ let depth=0;
+ function bindParams(ps,args,e,name){let k=0,mode='req';const p=L(ps);
+  for(let j=0;j<p.length;j++){const s=p[j];
+   if(s instanceof Sym&&s.n==='&OPTIONAL'){mode='opt';continue}if(s instanceof Sym&&(s.n==='&REST'||s.n==='&BODY')){e.v.set(p[j+1],args.slice(k));k=args.length;j++;mode='rest';continue}if(s instanceof Sym&&s.n==='&KEY'){mode='key';continue}
+   if(mode==='req'){if(k>=args.length)throw new LErr('PROGRAM-ERROR',`invalid number of arguments: ${args.length} (${name||'lambda'})`);e.v.set(s,args[k++])}
+   else if(mode==='opt'){const[nm,def]=Array.isArray(s)?s:[s,NIL];e.v.set(nm,k<args.length?args[k++]:ev(def,e))}
+   else if(mode==='key'){const[nm,def]=Array.isArray(s)?s:[s,NIL];let v;for(let q=k;q<args.length;q+=2)if(args[q] instanceof Sym&&args[q].n===':'+nm.n){v=args[q+1];break}e.v.set(nm,v===undefined?ev(def,e):v)}}
+  if(mode==='req'&&k<args.length)throw new LErr('PROGRAM-ERROR',`invalid number of arguments: ${args.length} (${name||'lambda'})`)}
+ const eqv=(a,b)=>a===b||(isNil(a)&&isNil(b))||(typeof a==='number'&&a===b)||(a instanceof Chr&&b instanceof Chr&&a.c===b.c)||(a instanceof Flt&&b instanceof Flt&&a.v===b.v)||(a instanceof Ratio&&b instanceof Ratio&&a.n===b.n&&a.d===b.d);
+ const equal=(a,b)=>{if(eqv(a,b))return true;if(a instanceof Str&&b instanceof Str)return a.s===b.s;if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,k)=>equal(x,b[k]));return false};
+ const testFn=(kw,dflt)=>{const t=kw.get(':TEST');if(t)return(a,b)=>tru(apply(t,[a,b]));return dflt||eqv};
+ const kwargs=(a,from)=>{const m=new Map();for(let q=from;q<a.length;q+=2)if(a[q] instanceof Sym&&a[q].n[0]===':')m.set(a[q].n,a[q+1]);return m};
+ const keyF=kw=>{const k=kw.get(':KEY');return k?x=>apply(k,[x]):x=>x};
+ function fmt(dest,ctl,args){let ai=0;let s='';const c=STR(ctl);const next=()=>{if(ai>=args.length)throw new LErr('FORMAT-ERROR','No more arguments for FORMAT directive');return args[ai++]};
+  for(let k=0;k<c.length;k++){if(c[k]!=='~'){s+=c[k];continue}k++;let prm='';while(k<c.length&&/[0-9,']/.test(c[k])){if(c[k]==="'"){prm+=c[k]+c[k+1];k+=2;continue}prm+=c[k++]}let colon=false,at=false;while(c[k]===':'||c[k]==='@'){if(c[k]===':')colon=true;else at=true;k++}const d=(c[k]||'').toUpperCase();const P=prm.split(',');
+   switch(d){case'A':{let t=pr(next(),false);const w=+P[0]||0;s+=t.length<w?(at?' '.repeat(w-t.length)+t:t+' '.repeat(w-t.length)):t;break}
+    case'S':s+=pr(next(),true);break;
+    case'D':{const v=next();let t=typeof v==='number'?String(Math.abs(v)):pr(v,false);if(colon&&typeof v==='number')t=t.replace(/\B(?=(\d{3})+(?!\d))/g,',');if(typeof v==='number')t=(v<0?'-':at?'+':'')+t;const w=+P[0]||0;const padc=P[1]&&P[1][0]==="'"?P[1][1]:' ';s+=t.length<w?padc.repeat(w-t.length)+t:t;break}
+    case'B':case'O':case'X':{const v=INT(next());let t=v.toString(d==='B'?2:d==='O'?8:16).toUpperCase();const w=+P[0]||0;s+=t.length<w?' '.repeat(w-t.length)+t:t;break}
+    case'F':{const v=fv(num(next()));const w=P[0]?+P[0]:0;const dd=P[1]!==undefined&&P[1]!==''?+P[1]:null;let t=dd===null?fmtFloat(v).replace(/d.*/,''):v.toFixed(dd);if(at&&v>=0)t='+'+t;s+=t.length<w?' '.repeat(w-t.length)+t:t;break}
+    case'$':{const v=fv(num(next()));s+=v.toFixed(P[0]?+P[0]:2);break}
+    case'%':s+='\n'.repeat(+P[0]||1);break;
+    case'&':if(!(s?s.endsWith('\n'):col0))s+='\n';break;
+    case'~':s+='~';break;case'T':s+=' ';break;
+    case'R':s+=String(next());break;
+    case'{':{const end=c.indexOf('~}',k);const sub=c.slice(k+1,end);const lst=L(next());let q=0;while(q<lst.length){const before=q;let r='';let ai2=0;const sargs=lst.slice(q);const sepIdx=sub.indexOf('~^');let body=sub;
+       // simple: process sub with remaining items, consuming as many as directives use
+       const res=fmtCount(sub,sargs);s+=res.s;q+=Math.max(1,res.used);if(q>=lst.length)break;if(q===before)break}k=end+1;break}
+    case'^':return{s,early:true};
+    case'\n':while(k+1<c.length&&/[ \t]/.test(c[k+1]))k++;break;
+    default:throw new LErr('FORMAT-ERROR',`Unknown format directive ~${d}`)}}
+  return s}
+ function fmtCount(sub,args){let used=0;const cut=sub.split('~^');let s='';for(let p=0;p<cut.length;p++){if(p>0&&used>=args.length)break;const part=cut[p];const n=(part.match(/~[0-9,]*[:@]*[ASDFBOXR$]/gi)||[]).length;s+=fmt(null,new Str(part),args.slice(used,used+n));used+=n}return{s,used}}
+ function readObj(){const r=inR.read();if(r===undefined)throw new LErr('END-OF-FILE','end of file on standard input');return r}
+ function readLine(){const src=stdin||'';let p=inR.pos();if(p>=src.length)throw new LErr('END-OF-FILE','end of file on standard input');const q=src.indexOf('\n',p);const line=q<0?src.slice(p):src.slice(p,q);inR.set(q<0?src.length:q+1);return new Str(line.replace(/\r$/,''))}
+ const BI={
+  '+':(...a)=>a.reduce((s,x)=>add(s,num(x,'+')),0),'-':(a,...r)=>r.length?r.reduce((s,x)=>add(s,neg(num(x,'-'))),num(a,'-')):neg(num(a,'-')),
+  '*':(...a)=>a.reduce((s,x)=>mul(s,num(x,'*')),1),'/':(a,...r)=>r.length?r.reduce((s,x)=>div(s,num(x,'/')),num(a,'/')):div(1,num(a,'/')),
+  '=':(...a)=>B(a.every((x,k)=>!k||cmp(num(a[k-1]),num(x))===0)),'/=':(a,b)=>B(cmp(num(a),num(b))!==0),
+  '<':(...a)=>B(a.every((x,k)=>!k||cmp(num(a[k-1]),num(x))<0)),'>':(...a)=>B(a.every((x,k)=>!k||cmp(num(a[k-1]),num(x))>0)),
+  '<=':(...a)=>B(a.every((x,k)=>!k||cmp(num(a[k-1]),num(x))<=0)),'>=':(...a)=>B(a.every((x,k)=>!k||cmp(num(a[k-1]),num(x))>=0)),
+  '1+':x=>add(num(x),1),'1-':x=>add(num(x),-1),
+  MOD:(a,b)=>{if(anyF(a,b)){const x=fv(a),y=fv(b);return new Flt(x-y*Math.floor(x/y))}INT(a);INT(b);if(b===0)throw new LErr('DIVISION-BY-ZERO','Arithmetic error DIVISION-BY-ZERO signalled.');return((a%b)+b)%b},
+  REM:(a,b)=>{INT(a);INT(b);if(b===0)throw new LErr('DIVISION-BY-ZERO','Arithmetic error DIVISION-BY-ZERO signalled.');return a%b},
+  FLOOR:(a,b)=>{const v=b===undefined?fv(num(a)):fv(div(num(a),num(b)));return Math.floor(v)},CEILING:(a,b)=>Math.ceil(b===undefined?fv(num(a)):fv(div(num(a),num(b)))),
+  TRUNCATE:(a,b)=>Math.trunc(b===undefined?fv(num(a)):fv(div(num(a),num(b)))),ROUND:(a,b)=>{const v=b===undefined?fv(num(a)):fv(div(num(a),num(b)));const r=Math.round(v);return Math.abs(v%1)===0.5?2*Math.round(v/2):r},
+  ABS:a=>{num(a);return a instanceof Flt?new Flt(Math.abs(a.v)):a instanceof Ratio?new Ratio(Math.abs(a.n),a.d):Math.abs(a)},
+  MAX:(...a)=>a.reduce((m,x)=>cmp(num(x),m)>0?x:m),MIN:(...a)=>a.reduce((m,x)=>cmp(num(x),m)<0?x:m),
+  EXPT:(a,b)=>{if(isInt(a)&&isInt(b)&&b>=0)return a**b;if(isInt(b)&&!anyF(a)){let r=1;for(let k=0;k<Math.abs(b);k++)r=mul(r,a);return b<0?div(1,r):r}return new Flt(fv(a)**fv(b))},
+  SQRT:a=>{const v=fv(num(a));const r=Math.sqrt(v);return new Flt(r)},ISQRT:a=>Math.floor(Math.sqrt(INT(a))),EXP:a=>new Flt(Math.exp(fv(a))),LOG:(a,b)=>new Flt(b===undefined?Math.log(fv(a)):Math.log(fv(a))/Math.log(fv(b))),
+  SIN:a=>new Flt(Math.sin(fv(a))),COS:a=>new Flt(Math.cos(fv(a))),TAN:a=>new Flt(Math.tan(fv(a))),
+  FLOAT:a=>new Flt(fv(num(a))),GCD:(...a)=>a.reduce((g,x)=>gcd(g,INT(x)),0),LCM:(a,b)=>Math.abs(a*b)/gcd(a,b),RANDOM:n=>{num(n);return n instanceof Flt?new Flt(Math.random()*n.v):Math.floor(Math.random()*n)},
+  NUMERATOR:a=>a instanceof Ratio?a.n:a,DENOMINATOR:a=>a instanceof Ratio?a.d:1,
+  ZEROP:a=>B(fv(num(a))===0),PLUSP:a=>B(fv(num(a))>0),MINUSP:a=>B(fv(num(a))<0),EVENP:a=>B(INT(a)%2===0),ODDP:a=>B(Math.abs(INT(a)%2)===1),
+  NUMBERP:a=>B(isNum(a)||a instanceof Flt),INTEGERP:a=>B(typeof a==='number'),FLOATP:a=>B(a instanceof Flt),RATIONALP:a=>B(typeof a==='number'||a instanceof Ratio),
+  STRINGP:a=>B(a instanceof Str),SYMBOLP:a=>B(a instanceof Sym||isNil(a)),CHARACTERP:a=>B(a instanceof Chr),FUNCTIONP:a=>B(a instanceof Fn||typeof a==='function'),
+  LISTP:a=>B(Array.isArray(a)),CONSP:a=>B(Array.isArray(a)&&a.length>0),ATOM:a=>B(!(Array.isArray(a)&&a.length>0)),NULL:a=>B(isNil(a)),NOT:a=>B(isNil(a)),
+  VECTORP:a=>B(a instanceof Vec||a instanceof Str),
+  EQ:(a,b)=>B(eqv(a,b)&&!(a instanceof Flt)),EQL:(a,b)=>B(eqv(a,b)),EQUAL:(a,b)=>B(equal(a,b)),EQUALP:(a,b)=>B(equal(a,b)||(a instanceof Str&&b instanceof Str&&a.s.toLowerCase()===b.s.toLowerCase())||(isNum(a)&&isNum(b)&&cmp(a,b)===0)),
+  CAR:l=>{l=L(l);return l.length?l[0]:NIL},CDR:l=>{l=L(l);if(l.dot&&l.length===2)return l[1];const r=l.slice(1);if(l.dot)r.dot=true;return r.length?r:NIL},
+  FIRST:l=>BI.CAR(l),REST:l=>BI.CDR(l),SECOND:l=>L(l)[1]??NIL,THIRD:l=>L(l)[2]??NIL,FOURTH:l=>L(l)[3]??NIL,FIFTH:l=>L(l)[4]??NIL,
+  CADR:l=>L(l)[1]??NIL,CDDR:l=>BI.CDR(BI.CDR(l)),CAAR:l=>BI.CAR(BI.CAR(l)),CDAR:l=>BI.CDR(BI.CAR(l)),CADDR:l=>L(l)[2]??NIL,CDDDR:l=>BI.CDR(BI.CDDR(l)),
+  CONS:(a,b)=>{if(isNil(b))return[a];if(Array.isArray(b)){const r=[a,...b];if(b.dot)r.dot=true;return r}const r=[a,b];r.dot=true;return r},
+  LIST:(...a)=>a.length?a:NIL,'LIST*':(...a)=>{const t=a.pop();return a.concat(L(t))},
+  APPEND:(...ls)=>{const r=[].concat(...ls.map(L));return r.length?r:NIL},REVERSE:l=>fromLike(l,[...seqArr(l)].reverse()),
+  LENGTH:l=>seqArr(l).length,NTH:(n,l)=>L(l)[INT(n)]??NIL,NTHCDR:(n,l)=>{const r=L(l).slice(INT(n));return r.length?r:NIL},ELT:(l,n)=>{const a=seqArr(l);if(INT(n)>=a.length)throw new LErr('INDEX-TOO-LARGE',`The index ${n} is too large.`);return a[n]},
+  LAST:l=>{l=L(l);return l.length?[l[l.length-1]]:NIL},BUTLAST:(l,n=1)=>{const r=L(l).slice(0,Math.max(0,L(l).length-n));return r.length?r:NIL},
+  'COPY-LIST':l=>L(l).slice(),
+  MEMBER:(x,l,...k)=>{const kw=kwargs(k,0);const t=testFn(kw);l=L(l);const i=l.findIndex(y=>t(x,y));return i<0?NIL:l.slice(i)},
+  ASSOC:(x,al,...k)=>{const t=testFn(kwargs(k,0));for(const p of L(al))if(Array.isArray(p)&&p.length&&t(x,p[0]))return p;return NIL},
+  REMOVE:(x,l,...k)=>{const kw=kwargs(k,0);const t=testFn(kw);const kf=keyF(kw);return fromLike(l,seqArr(l).filter(y=>!t(x,kf(y))))||NIL},
+  'REMOVE-IF':(f,l)=>fromLike(l,seqArr(l).filter(y=>!tru(apply(f,[y])))),'REMOVE-IF-NOT':(f,l)=>fromLike(l,seqArr(l).filter(y=>tru(apply(f,[y])))),
+  'DELETE':(x,l)=>BI.REMOVE(x,l),'REMOVE-DUPLICATES':(l,...k)=>{const t=testFn(kwargs(k,0));const a=seqArr(l),r=[];a.forEach((x,i)=>{if(!a.slice(i+1).some(y=>t(x,y)))r.push(x)});return fromLike(l,r)},
+  FIND:(x,l,...k)=>{const kw=kwargs(k,0);const t=testFn(kw);const kf=keyF(kw);const r=seqArr(l).find(y=>t(x,kf(y)));return r===undefined?NIL:r},
+  'FIND-IF':(f,l)=>{const r=seqArr(l).find(y=>tru(apply(f,[y])));return r===undefined?NIL:r},
+  POSITION:(x,l,...k)=>{const t=testFn(kwargs(k,0));const i=seqArr(l).findIndex(y=>t(x,y));return i<0?NIL:i},'POSITION-IF':(f,l)=>{const i=seqArr(l).findIndex(y=>tru(apply(f,[y])));return i<0?NIL:i},
+  COUNT:(x,l,...k)=>{const t=testFn(kwargs(k,0));return seqArr(l).filter(y=>t(x,y)).length},'COUNT-IF':(f,l)=>seqArr(l).filter(y=>tru(apply(f,[y]))).length,
+  EVERY:(f,...ls)=>B(L(ls[0]).every((_,i)=>tru(apply(f,ls.map(l=>seqArr(l)[i]))))),SOME:(f,...ls)=>{for(let i=0;i<seqArr(ls[0]).length;i++){const r=apply(f,ls.map(l=>seqArr(l)[i]));if(tru(r))return r}return NIL},
+  NOTANY:(f,l)=>B(!seqArr(l).some(y=>tru(apply(f,[y])))),
+  MAPCAR:(f,...ls)=>{const n=Math.min(...ls.map(l=>L(l).length));const r=[];for(let i=0;i<n;i++)r.push(apply(f,ls.map(l=>l[i])));return r.length?r:NIL},
+  MAPC:(f,...ls)=>{BI.MAPCAR(f,...ls);return ls[0]},MAPCAN:(f,...ls)=>{const r=L(BI.MAPCAR(f,...ls));return BI.APPEND(...r)},
+  MAPLIST:(f,l)=>{l=L(l);const r=[];for(let i=0;i<l.length;i++)r.push(apply(f,[l.slice(i)]));return r.length?r:NIL},
+  MAP:(t,f,...ls)=>{const n=Math.min(...ls.map(l=>seqArr(l).length));const r=[];for(let i=0;i<n;i++)r.push(apply(f,ls.map(l=>seqArr(l)[i])));if(isNil(t))return NIL;if(t instanceof Sym&&t.n==='STRING')return new Str(r.map(c=>c.c).join(''));if(t instanceof Sym&&t.n==='VECTOR')return new Vec(r);return r.length?r:NIL},
+  REDUCE:(f,l,...k)=>{const kw=kwargs(k,0);let a=[...seqArr(l)];if(kw.has(':FROM-END'))a.reverse();if(kw.has(':INITIAL-VALUE'))a.unshift(kw.get(':INITIAL-VALUE'));if(!a.length)return apply(f,[]);return a.slice(1).reduce((acc,x)=>kw.has(':FROM-END')?apply(f,[x,acc]):apply(f,[acc,x]),a[0])},
+  SORT:(l,f,...k)=>{const kf=keyF(kwargs(k,0));const a=[...seqArr(l)].sort((x,y)=>tru(apply(f,[kf(x),kf(y)]))?-1:tru(apply(f,[kf(y),kf(x)]))?1:0);return fromLike(l,a)},
+  'STABLE-SORT':(l,f,...k)=>BI.SORT(l,f,...k),
+  FUNCALL:(f,...a)=>apply(f,a),APPLY:(f,...a)=>{const last=a.pop();return apply(f,a.concat(L(last)))},IDENTITY:x=>x,
+  SUBSEQ:(s,a,b)=>{const arr=seqArr(s);const e=b===undefined||isNil(b)?arr.length:b;if(a<0||e>arr.length||a>e)throw new LErr('BOUNDING-INDICES-BAD',`The bounding indices ${a} and ${e} are bad for a sequence of length ${arr.length}.`);return fromLike(s,arr.slice(a,e))},
+  CONCATENATE:(t,...ss)=>{if(t instanceof Sym&&t.n==='STRING')return new Str(ss.map(x=>seqArr(x).map(c=>c instanceof Chr?c.c:pr(c,false)).join('')).join(''));const r=[].concat(...ss.map(seqArr));return t instanceof Sym&&t.n==='VECTOR'?new Vec(r):r.length?r:NIL},
+  'STRING-UPCASE':s=>new Str(STR(s).toUpperCase()),'STRING-DOWNCASE':s=>new Str(STR(s).toLowerCase()),'STRING-CAPITALIZE':s=>new Str(STR(s).toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())),
+  'STRING-TRIM':(bag,s)=>{const b=new Set(seqArr(bag).map(c=>c.c));let a=[...STR(s)];while(a.length&&b.has(a[0]))a.shift();while(a.length&&b.has(a[a.length-1]))a.pop();return new Str(a.join(''))},
+  STRING:x=>new Str(STR(x)),'STRING=':(a,b)=>B(STR(a)===STR(b)),'STRING-EQUAL':(a,b)=>B(STR(a).toLowerCase()===STR(b).toLowerCase()),'STRING<':(a,b)=>B(STR(a)<STR(b)),'STRING>':(a,b)=>B(STR(a)>STR(b)),
+  CHAR:(s,i)=>{const t=STR(s);if(i<0||i>=t.length)throw new LErr('INDEX-TOO-LARGE',`The index ${i} is too large for a string of length ${t.length}.`);return new Chr(t[i])},SCHAR:(s,i)=>BI.CHAR(s,i),
+  'CHAR-CODE':c=>c.c.charCodeAt(0),'CODE-CHAR':n=>new Chr(String.fromCharCode(n)),'CHAR-UPCASE':c=>new Chr(c.c.toUpperCase()),'CHAR-DOWNCASE':c=>new Chr(c.c.toLowerCase()),
+  'CHAR=':(...a)=>B(a.every(x=>x.c===a[0].c)),'CHAR<':(a,b)=>B(a.c<b.c),'CHAR>':(a,b)=>B(a.c>b.c),'CHAR-EQUAL':(a,b)=>B(a.c.toLowerCase()===b.c.toLowerCase()),
+  'DIGIT-CHAR-P':c=>/[0-9]/.test(c.c)?+c.c:NIL,'ALPHA-CHAR-P':c=>B(/[A-Za-z]/.test(c.c)),'UPPER-CASE-P':c=>B(/[A-Z]/.test(c.c)),'LOWER-CASE-P':c=>B(/[a-z]/.test(c.c)),'ALPHANUMERICP':c=>B(/[A-Za-z0-9]/.test(c.c)),
+  'PARSE-INTEGER':(s,...k)=>{const t=STR(s).trim();const kw=kwargs(k,0);if(!/^[+-]?\d+$/.test(t)){if(kw.has(':JUNK-ALLOWED')&&tru(kw.get(':JUNK-ALLOWED'))){const m=/^[+-]?\d+/.exec(t);return m?parseInt(m[0],10):NIL}throw new LErr('PARSE-ERROR',`junk in string ${JSON.stringify(STR(s))}`)}return parseInt(t,10)},
+  'WRITE-TO-STRING':x=>new Str(pr(x,true)),'PRINC-TO-STRING':x=>new Str(pr(x,false)),'PRIN1-TO-STRING':x=>new Str(pr(x,true)),
+  'READ-FROM-STRING':s=>{const r=reader(STR(s)).read();if(r===undefined)throw new LErr('END-OF-FILE','end of file');return r},
+  'SYMBOL-NAME':s=>new Str(s.n),INTERN:s=>S(STR(s)),
+  VECTOR:(...a)=>new Vec(a),'MAKE-ARRAY':(n,...k)=>{const kw=kwargs(k,0);const iv=kw.has(':INITIAL-ELEMENT')?kw.get(':INITIAL-ELEMENT'):0;if(Array.isArray(n)&&n.length===2)return new Vec(Array.from({length:n[0]},()=>new Vec(Array.from({length:n[1]},()=>iv))));if(kw.has(':INITIAL-CONTENTS'))return new Vec([...seqArr(kw.get(':INITIAL-CONTENTS'))]);return new Vec(Array.from({length:INT(n)},()=>iv))},
+  AREF:(v,...ix)=>{let x=v;for(const i of ix){if(!(x instanceof Vec)&&!(x instanceof Str))throw new LErr('TYPE-ERROR',`${pr(x,true)} is not an array`);const a=seqArr(x);if(i<0||i>=a.length)throw new LErr('INDEX-TOO-LARGE',`Invalid index ${i} for an array of length ${a.length}.`);x=a[i]}return x},SVREF:(v,i)=>BI.AREF(v,i),
+  'MAKE-HASH-TABLE':(...k)=>new HT(kwargs(k,0).get(':TEST')),
+  GETHASH:(k,h,d=NIL)=>{const key=hkey(k,h);return h.m.has(key)?h.m.get(key)[1]:d},REMHASH:(k,h)=>{const key=hkey(k,h);const had=h.m.delete(key);return B(had)},'HASH-TABLE-COUNT':h=>h.m.size,
+  MAPHASH:(f,h)=>{for(const[,[k,v]]of[...h.m])apply(f,[k,v]);return NIL},CLRHASH:h=>{h.m.clear();return h},
+  PRINT:x=>{write('\n'+pr(x,true)+' ');return x},PRIN1:x=>{write(pr(x,true));return x},PRINC:x=>{write(pr(x,false));return x},TERPRI:()=>{write('\n');return NIL},'FRESH-LINE':()=>{if(!col0)write('\n');return NIL},
+  WRITE:x=>{write(pr(x,true));return x},'WRITE-STRING':s=>{write(STR(s));return s},'WRITE-LINE':s=>{write(STR(s)+'\n');return s},'WRITE-CHAR':c=>{write(c.c);return c},
+  FORMAT:(d,c,...a)=>{const r=fmt(d,c,a);const s=typeof r==='string'?r:r.s;if(isNil(d))return new Str(s);write(s);return NIL},
+  READ:()=>readObj(),'READ-LINE':()=>readLine(),
+  ERROR:(c,...a)=>{throw new LErr('SIMPLE-ERROR',c instanceof Str?fmt(null,c,a).toString():pr(c,false))},
+  VALUES:(...a)=>a.length?a[0]:NIL,
+ };
+ BI['HASH-TABLE-P']=a=>B(a instanceof HT);
+ for(const k in BI)BI[k].lname=k;
+ function hkey(k,h){const t=h.test;const eqlTest=!t||(t instanceof Sym&&t.n==='EQL')||(Array.isArray(t)&&t[1]&&t[1].n==='EQL');if(k instanceof Str&&!eqlTest)return's:'+k.s;if(typeof k==='number')return'n:'+k;if(k instanceof Chr)return'c:'+k.c;if(k instanceof Sym)return k;if(isNil(k))return'nil';if(!eqlTest&&Array.isArray(k))return'l:'+pr(k,true);return k}
+ const setHash=(k,h,v)=>{h.m.set(hkey(k,h),[k,v]);return v};
+ const sym=n=>S(n);
+ function setPlace(p,v,e){
+  if(p instanceof Sym)return setV(p,v,e);
+  const h=p[0].n,a=p.slice(1);
+  switch(h){case'CAR':case'FIRST':{const l=ev(a[0],e);L(l)[0]=v;return v}
+   case'CDR':case'REST':{const l=ev(a[0],e);const t=L(v);l.length=1;l.push(...t);return v}
+   case'NTH':{const l=ev(a[1],e);L(l)[INT(ev(a[0],e))]=v;return v}
+   case'SECOND':case'CADR':{ev(a[0],e)[1]=v;return v}case'THIRD':{ev(a[0],e)[2]=v;return v}
+   case'AREF':case'SVREF':case'ELT':{let x=ev(a[0],e);const ix=a.slice(1).map(q=>INT(ev(q,e)));for(let q=0;q<ix.length-1;q++)x=x.a[ix[q]];const last=ix[ix.length-1];if(x instanceof Vec){if(last<0||last>=x.a.length)throw new LErr('INDEX-TOO-LARGE',`Invalid index ${last}`);x.a[last]=v}else if(Array.isArray(x))x[last]=v;else throw new LErr('TYPE-ERROR','not an array');return v}
+   case'GETHASH':return setHash(ev(a[0],e),ev(a[1],e),v);
+   case'CHAR':case'SCHAR':{throw new LErr('SIMPLE-ERROR','strings are immutable in this interpreter')}}
+  throw new LErr('UNDEFINED-FUNCTION',`(SETF ${h}) is not supported`)}
+ function getPlace(p,e){return ev(p,e)}
+ function qq(x,e,d){if(!Array.isArray(x)||!x.length)return x;if(x[0]===S('UNQUOTE'))return ev(x[1],e);const r=[];for(const y of x){if(Array.isArray(y)&&y[0]===S('UNQUOTE-SPLICING'))r.push(...L(ev(y[1],e)));else r.push(qq(y,e))}return r}
+ function body(fs,e){let r=NIL;for(const x of fs)r=ev(x,e);return r}
+ function ev(x,e){
+  if(++steps>LIMIT)throw new LErr('TIMEOUT','Stopped after too many steps — is there an infinite loop or infinite recursion?');
+  if(x instanceof Sym)return getV(x,e);
+  if(!Array.isArray(x)||!x.length)return x;
+  const h=x[0];
+  if(h instanceof Sym)switch(h.n){
+   case'QUOTE':return x[1];case'QUASIQUOTE':return qq(x[1],e);
+   case'FUNCTION':{const f=x[1];if(Array.isArray(f)&&f[0]===S('LAMBDA'))return new Fn(null,f[1],f.slice(2),e);return getF(f,e)}
+   case'LAMBDA':return new Fn(null,x[1],x.slice(2),e);
+   case'IF':return tru(ev(x[1],e))?ev(x[2],e):(x.length>3?ev(x[3],e):NIL);
+   case'WHEN':return tru(ev(x[1],e))?body(x.slice(2),e):NIL;case'UNLESS':return tru(ev(x[1],e))?NIL:body(x.slice(2),e);
+   case'COND':for(const c of x.slice(1)){const t=ev(c[0],e);if(tru(t))return c.length>1?body(c.slice(1),e):t}return NIL;
+   case'CASE':case'ECASE':{const v=ev(x[1],e);for(const c of x.slice(2)){const k=c[0];if(k===T||(k instanceof Sym&&k.n==='OTHERWISE')||(Array.isArray(k)?k.some(y=>eqv(y,v)):eqv(k,v)))return body(c.slice(1),e)}if(h.n==='ECASE')throw new LErr('CASE-FAILURE',`${pr(v,true)} fell through ECASE expression.`);return NIL}
+   case'AND':{let r=T;for(const a of x.slice(1)){r=ev(a,e);if(!tru(r))return NIL}return r}
+   case'OR':for(const a of x.slice(1)){const r=ev(a,e);if(tru(r))return r}return NIL;
+   case'PROGN':return body(x.slice(1),e);case'PROG1':{const r=ev(x[1],e);body(x.slice(2),e);return r}
+   case'LET':case'LET*':{const ne={v:new Map(),p:e};for(const b of L(x[1])){const[n,iv]=Array.isArray(b)?b:[b,NIL];ne.v.set(n,ev(iv===undefined?NIL:iv,h.n==='LET'?e:ne))}return body(x.slice(2).filter(f=>!(Array.isArray(f)&&f[0]instanceof Sym&&f[0].n==='DECLARE')),ne)}
+   case'SETQ':case'SETF':case'PSETF':{let r=NIL;for(let k=1;k<x.length;k+=2)r=setPlace(x[k],ev(x[k+1],e),e);return r}
+   case'INCF':case'DECF':{const d=x.length>2?ev(x[2],e):1;const cur=ev(x[1],e);return setPlace(x[1],h.n==='INCF'?add(num(cur),num(d)):add(num(cur),neg(num(d))),e)}
+   case'PUSH':{const v=ev(x[1],e);return setPlace(x[2],BI.CONS(v,ev(x[2],e)),e)}
+   case'POP':{const l=L(ev(x[1],e));const v=l.length?l[0]:NIL;setPlace(x[1],l.length>1?l.slice(1):NIL,e);return v}
+   case'PUSHNEW':{const v=ev(x[1],e);const l=L(ev(x[2],e));if(l.some(y=>eqv(y,v)))return l;return setPlace(x[2],[v,...l],e)}
+   case'DEFUN':{const f=new Fn(x[1].n,x[2],x.slice(3).filter((f,k)=>!(k===0&&f instanceof Str&&x.length>4)),null);f.env=env0;FN.set(x[1],f);return x[1]}
+   case'DEFMACRO':throw new LErr('SIMPLE-ERROR','DEFMACRO is not supported in this autograder');
+   case'DEFVAR':if(!G.has(x[1]))G.set(x[1],x.length>2?ev(x[2],e):NIL);return x[1];
+   case'DEFPARAMETER':case'DEFCONSTANT':G.set(x[1],ev(x[2],e));return x[1];
+   case'FLET':case'LABELS':{const ne={v:new Map(),p:e,f:new Map()};for(const d of L(x[1]))ne.f.set(d[0],new Fn(d[0].n,d[1],d.slice(2),h.n==='LABELS'?ne:e));return body(x.slice(2),ne)}
+   case'BLOCK':try{return body(x.slice(2),e)}catch(r){if(r instanceof RetFrom&&r.tag===(isNil(x[1])?null:x[1].n))return r.v;throw r}
+   case'RETURN-FROM':throw new RetFrom(x[1].n,x.length>2?ev(x[2],e):NIL);
+   case'RETURN':throw new RetFrom(null,x.length>1?ev(x[1],e):NIL);
+   case'DOTIMES':{const[v,cnt,res]=x[1];const n=INT(ev(cnt,e));const ne={v:new Map(),p:e};try{for(let k=0;k<n;k++){ne.v.set(v,k);body(x.slice(2),ne)}}catch(r){if(r instanceof RetFrom&&r.tag===null)return r.v;throw r}ne.v.set(v,n);return res?ev(res,ne):NIL}
+   case'DOLIST':{const[v,lst,res]=x[1];const l=[...L(ev(lst,e))];const ne={v:new Map(),p:e};try{for(const it of l){ne.v.set(v,it);body(x.slice(2),ne)}}catch(r){if(r instanceof RetFrom&&r.tag===null)return r.v;throw r}ne.v.set(v,NIL);return res?ev(res,ne):NIL}
+   case'DO':case'DO*':{const specs=L(x[1]);const[test,...res]=x[2];const ne={v:new Map(),p:e};for(const s of specs){const[n,iv]=Array.isArray(s)?s:[s,NIL];ne.v.set(n,ev(iv??NIL,h.n==='DO'?e:ne))}
+    try{for(;;){if(++steps>LIMIT)throw new LErr('TIMEOUT','Stopped after too many steps — is there an infinite loop?');if(tru(ev(test,ne)))return body(res,ne);body(x.slice(3),ne);const nv=specs.filter(s=>Array.isArray(s)&&s.length>2).map(s=>[s[0],ev(s[2],ne)]);for(const[n,v]of nv)ne.v.set(n,v)}}catch(r){if(r instanceof RetFrom&&r.tag===null)return r.v;throw r}}
+   case'LOOP':return loop(x.slice(1),e);
+   case'IGNORE-ERRORS':try{return body(x.slice(1),e)}catch(r){if(r instanceof LErr&&r.kind!=='TIMEOUT')return NIL;throw r}
+   case'DECLARE':case'IN-PACKAGE':case'DEFPACKAGE':return NIL;
+   case'TIME':return ev(x[1],e);
+  }
+  const f=Array.isArray(h)&&h[0]===S('LAMBDA')?new Fn(null,h[1],h.slice(2),e):(h instanceof Sym?getF(h,e):(()=>{throw new LErr('ILLEGAL-FUNCTION-CALL',`${pr(h,true)} is not a function name`)})());
+  const args=x.slice(1).map(a=>ev(a,e));
+  return apply(f,args)}
+ function loop(cl,e){
+  const kw=s=>s instanceof Sym?s.n:'';
+  if(!cl.length||!(cl[0] instanceof Sym)||!['FOR','AS','WHILE','UNTIL','REPEAT','DO','COLLECT','SUM','WITH','COUNT','APPEND','MAXIMIZE','MINIMIZE','FINALLY','RETURN','ALWAYS','THEREIS','NEVER','IF','WHEN','UNLESS'].includes(kw(cl[0]))){
+   try{for(;;){if(++steps>LIMIT)throw new LErr('TIMEOUT','Stopped after too many steps — is there an infinite loop?');body(cl,e)}}catch(r){if(r instanceof RetFrom&&r.tag===null)return r.v;throw r}}
+  const ne={v:new Map(),p:e};const iters=[];const pre=[];const acts=[];let fin=null;let i=0;
+  let acc=null,accMode=null;
+  const parseAct=()=>{const k=kw(cl[i]);
+   if(['DO','DOING'].includes(k)){i++;const fs=[];while(i<cl.length&&Array.isArray(cl[i]))fs.push(cl[i++]);return{t:'do',fs}}
+   if(['COLLECT','COLLECTING','SUM','SUMMING','COUNT','COUNTING','APPEND','APPENDING','MAXIMIZE','MINIMIZE','NCONC'].includes(k)){i++;const ex=cl[i++];let into=null;if(kw(cl[i])==='INTO'){i++;into=cl[i++]}return{t:'acc',m:k.replace(/ING$/,'').replace('COLLECT','COLLECT'),ex,into}}
+   if(['IF','WHEN','UNLESS'].includes(k)){i++;const c=cl[i++];const a=parseAct();let b=null;if(kw(cl[i])==='ELSE'){i++;b=parseAct()}if(kw(cl[i])==='END')i++;return{t:'if',neg:k==='UNLESS',c,a,b}}
+   if(k==='RETURN'){i++;return{t:'ret',ex:cl[i++]}}
+   if(k==='WHILE'||k==='UNTIL'){i++;return{t:k.toLowerCase(),ex:cl[i++]}}
+   if(k==='ALWAYS'||k==='NEVER'||k==='THEREIS'){i++;return{t:k.toLowerCase(),ex:cl[i++]}}
+   throw new LErr('SIMPLE-ERROR',`LOOP: unsupported clause ${pr(cl[i],true)}`)};
+  while(i<cl.length){const k=kw(cl[i]);
+   if(k==='FOR'||k==='AS'){i++;const v=cl[i++];const k2=kw(cl[i++]);
+    if(k2==='IN'||k2==='ON'){const lst=cl[i++];let by=null;if(kw(cl[i])==='BY'){i++;by=cl[i++]}iters.push({t:k2.toLowerCase(),v,lst})}
+    else if(k2==='ACROSS'){iters.push({t:'across',v,lst:cl[i++]})}
+    else if(['FROM','UPFROM','DOWNFROM','BELOW','TO','UPTO','DOWNTO','ABOVE'].includes(k2)){i--;let from=0,to=null,by=1,down=false,incl=true,hasTo=false;
+     while(i<cl.length&&['FROM','UPFROM','DOWNFROM','TO','UPTO','BELOW','DOWNTO','ABOVE','BY'].includes(kw(cl[i]))){const w=kw(cl[i++]);const val=cl[i++];
+      if(w==='FROM'||w==='UPFROM')from=val;else if(w==='DOWNFROM'){from=val;down=true}else if(w==='TO'||w==='UPTO'){to=val;hasTo=true}else if(w==='BELOW'){to=val;incl=false;hasTo=true}else if(w==='DOWNTO'){to=val;down=true;hasTo=true}else if(w==='ABOVE'){to=val;down=true;incl=false;hasTo=true}else by=val}
+     iters.push({t:'num',v,from,to,by,down,incl,hasTo})}
+    else if(k2==='='){const init=cl[i++];let then=null;if(kw(cl[i])==='THEN'){i++;then=cl[i++]}iters.push({t:'eq',v,init,then})}
+    else throw new LErr('SIMPLE-ERROR','LOOP: unsupported FOR clause')}
+   else if(k==='WITH'){i++;const v=cl[i++];let init=NIL;if(kw(cl[i])==='='){i++;init=cl[i++]}pre.push([v,init])}
+   else if(k==='REPEAT'){i++;iters.push({t:'repeat',n:cl[i++]})}
+   else if(k==='FINALLY'){i++;fin=[];while(i<cl.length&&Array.isArray(cl[i]))fin.push(cl[i++]);if(kw(cl[i])==='RETURN'){i++;fin.push([S('RETURN'),cl[i++]])}}
+   else acts.push(parseAct())}
+  for(const[v,init]of pre)ne.v.set(v,ev(init,ne));
+  const accs=new Map();const getAcc=into=>{const key=into?into.n:'';if(!accs.has(key))accs.set(key,{v:null,m:null});return accs.get(key)};
+  const st=iters.map(it=>{if(it.t==='in'||it.t==='on'){const l=[...L(ev(it.lst,ne))];return{l,k:0}}if(it.t==='across'){return{l:seqArr(ev(it.lst,ne)),k:0}}if(it.t==='num'){return{cur:ev(it.from,ne),to:it.hasTo?ev(it.to,ne):null,by:ev(it.by,ne)}}if(it.t==='repeat')return{n:INT(ev(it.n,ne))};return{first:true}});
+  const result=()=>{const a=accs.get('');if(a&&a.v!==null)return a.m==='COLLECT'||a.m==='APPEND'||a.m==='NCONC'?(a.v.length?a.v:NIL):a.v;if(a&&a.m)return a.m==='COLLECT'?NIL:a.m==='SUM'||a.m==='COUNT'?0:NIL;return NIL};
+  const doAct=a=>{switch(a.t){case'do':body(a.fs,ne);return true;
+   case'acc':{const v=ev(a.ex,ne);const A=getAcc(a.into);A.m=a.m;if(A.v===null)A.v=a.m==='COLLECT'||a.m==='APPEND'||a.m==='NCONC'?[]:a.m==='SUM'||a.m==='COUNT'?0:null;
+    if(a.m==='COLLECT')A.v.push(v);else if(a.m==='APPEND'||a.m==='NCONC')A.v.push(...L(v));else if(a.m==='SUM')A.v=add(A.v,num(v));else if(a.m==='COUNT'){if(tru(v))A.v++}else if(a.m==='MAXIMIZE')A.v=A.v===null||cmp(v,A.v)>0?v:A.v;else if(a.m==='MINIMIZE')A.v=A.v===null||cmp(v,A.v)<0?v:A.v;
+    if(a.into)ne.v.set(a.into,A.m==='COLLECT'||A.m==='APPEND'?(A.v.length?A.v:NIL):A.v);return true}
+   case'if':{const c=tru(ev(a.c,ne));if(a.neg?!c:c)return doAct(a.a);if(a.b)return doAct(a.b);return true}
+   case'ret':throw new RetFrom(null,ev(a.ex,ne));
+   case'while':return tru(ev(a.ex,ne));case'until':return!tru(ev(a.ex,ne));
+   case'always':if(!tru(ev(a.ex,ne)))throw new RetFrom(null,NIL);return true;case'never':if(tru(ev(a.ex,ne)))throw new RetFrom(null,NIL);return true;
+   case'thereis':{const v=ev(a.ex,ne);if(tru(v))throw new RetFrom(null,v);return true}}};
+  const hasAlways=acts.some(a=>a.t==='always'||a.t==='never');
+  try{let first=true;
+   for(;;){if(++steps>LIMIT)throw new LErr('TIMEOUT','Stopped after too many steps — is there an infinite loop?');
+    let done=false;
+    iters.forEach((it,q)=>{if(done)return;const s=st[q];
+     if(it.t==='in'||it.t==='across'){if(s.k>=s.l.length){done=true;return}ne.v.set(it.v,s.l[s.k++])}
+     else if(it.t==='on'){if(s.k>=s.l.length){done=true;return}ne.v.set(it.v,s.l.slice(s.k++))}
+     else if(it.t==='num'){if(!first)s.cur=it.down?add(s.cur,neg(s.by)):add(s.cur,s.by);if(s.to!==null){const c=cmp(s.cur,s.to);if(it.down?(it.incl?c<0:c<=0):(it.incl?c>0:c>=0)){done=true;return}}ne.v.set(it.v,s.cur)}
+     else if(it.t==='repeat'){if(s.n--<=0)done=true}
+     else if(it.t==='eq'){ne.v.set(it.v,first||!it.then?ev(it.init,ne):ev(it.then,ne))}});
+    if(done)break;first=false;
+    let stop=false;for(const a of acts){if(!doAct(a)){stop=true;break}}if(stop)break}
+   if(fin)body(fin,ne);
+   if(hasAlways)return T;
+   return result()}
+  catch(r){if(r instanceof RetFrom&&r.tag===null)return r.v;throw r}}
+ const rd=reader(src);let err=null;
+ try{while(rd.more()){steps=0;const f=rd.read();if(f===undefined)break;ev(f,env0)}}
+ catch(x){if(x instanceof LErr)err=x;else if(x instanceof RetFrom)err=new LErr('CONTROL-ERROR','RETURN-FROM outside of its block');else if(x instanceof RangeError)err=new LErr('STORAGE-CONDITION','Control stack exhausted. Is the recursion infinite?');else throw x}
+ return{out,err:err?{kind:err.kind,message:err.message}:null}}
+return{run}})();
+/*LISP-END*/
+</script>
+<script>
+{
+/*RUN-START*/
+const CONFIG={
+ pyodide:'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/',
+ rubyUmd:'https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.10.1/dist/browser.umd.js',
+ rubyWasm:'https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.10.1/dist/ruby+stdlib.wasm',
+ clang:'https://cdn.jsdelivr.net/npm/@yowasp/clang@22.0.0-git20695-13/gen/bundle.js',
+ wasiShim:'https://cdn.jsdelivr.net/npm/@bjorn3/browser_wasi_shim@0.4.2/dist/index.js',
+ jszip:'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
+};
+const LANGS={
+ java:{name:'Java',ext:'java',file:'Main.java',size:'built in',color:'#e6261f'},
+ python:{name:'Python',ext:'py',file:'main.py',size:'about 12 MB',color:'#0a5cff'},
+ cpp:{name:'C++',ext:'cpp',file:'main.cpp',size:'about 100 MB',color:'#7a3cd6'},
+ ruby:{name:'Ruby',ext:'rb',file:'main.rb',size:'about 30 MB',color:'#c0153a'},
+ lisp:{name:'Lisp',ext:'lisp',file:'main.lisp',size:'built in',color:'#00a05a'}
+};
+const EXT2LANG={java:'java',py:'python',cpp:'cpp',cc:'cpp',cxx:'cpp',c:'cpp',h:'cpp',rb:'ruby',lisp:'lisp',lsp:'lisp',cl:'lisp'};
+const WORKER_SRC={
+java:()=>document.getElementById('src-j').textContent+`
+onmessage=e=>{const m=e.data;if(m.type!=='run')return;
+ for(let k=0;k<m.inputs.length;k++){postMessage({type:'begin',id:m.id,idx:k});
+  let R;try{R=J.run(m.code,{stdin:m.inputs[k],record:false,limit:30000000})}catch(x){postMessage({type:'result',id:m.id,idx:k,stdout:'',stderr:'Internal error: '+x.message,status:'error'});continue}
+  const out=R.out.filter(s=>!s.inp).map(s=>s.s).join('');let status='ok',err='';
+  if(R.err){if(R.err.phase==='compile'){status='compile';err='Main.java:'+R.err.line+': error: '+R.err.message}else{status='error';err=J.exText(R.err)}}
+  postMessage({type:'result',id:m.id,idx:k,stdout:out,stderr:err,status});
+  if(status==='compile'){for(let q=k+1;q<m.inputs.length;q++)postMessage({type:'result',id:m.id,idx:q,stdout:'',stderr:err,status});break}}
+ postMessage({type:'done',id:m.id})};`,
+lisp:()=>document.getElementById('src-lisp').textContent+`
+onmessage=e=>{const m=e.data;if(m.type!=='run')return;
+ for(let k=0;k<m.inputs.length;k++){postMessage({type:'begin',id:m.id,idx:k});
+  let r;try{r=LISP.run(m.code,m.inputs[k],{limit:30000000})}catch(x){r={out:'',err:{kind:'INTERNAL',message:x.message}}}
+  const comp=r.err&&r.err.kind==='READER-ERROR';
+  postMessage({type:'result',id:m.id,idx:k,stdout:r.out,stderr:r.err?'Unhandled '+r.err.kind+': '+r.err.message:'',status:r.err?(comp?'compile':'error'):'ok'})}
+ postMessage({type:'done',id:m.id})};`,
+python:()=>`const BASE=${JSON.stringify(CONFIG.pyodide)};let py=null;
+const RUNNER=\`
+def _cs_run(src, inp):
+    import sys, io, traceback
+    out = io.StringIO(); err = io.StringIO()
+    old = (sys.stdin, sys.stdout, sys.stderr)
+    sys.stdin = io.StringIO(inp); sys.stdout = out; sys.stderr = err
+    status = 'ok'
+    try:
+        import linecache
+        linecache.cache['main.py'] = (len(src), None, src.splitlines(True), 'main.py')
+        try:
+            code = compile(src, 'main.py', 'exec')
+        except SyntaxError as e:
+            return ('', ''.join(traceback.format_exception_only(type(e), e)), 'compile')
+        try:
+            exec(code, {'__name__': '__main__'})
+        except SystemExit:
+            pass
+        except BaseException as e:
+            tb = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == 'main.py']
+            err.write('Traceback (most recent call last):\\\\n' + ''.join(traceback.format_list(tb)) + ''.join(traceback.format_exception_only(type(e), e)))
+            status = 'error'
+        return (out.getvalue(), err.getvalue(), status)
+    finally:
+        sys.stdin, sys.stdout, sys.stderr = old
+\`;
+async function boot(id){if(py)return;postMessage({type:'status',id,msg:'Loading Python — about 12 MB, first time only…'});const P=await import(BASE+'pyodide.mjs');py=await P.loadPyodide({indexURL:BASE});py.runPython(RUNNER)}
+onmessage=async e=>{const m=e.data;if(m.type!=='run')return;
+ try{await boot(m.id)}catch(x){for(let k=0;k<m.inputs.length;k++)postMessage({type:'result',id:m.id,idx:k,stdout:'',stderr:'Could not load Python: '+x.message,status:'system'});postMessage({type:'done',id:m.id});return}
+ const fn=py.globals.get('_cs_run');
+ for(let k=0;k<m.inputs.length;k++){postMessage({type:'begin',id:m.id,idx:k});
+  let r;try{const p=fn(m.code,m.inputs[k]);r=p.toJs();p.destroy()}catch(x){r=['',String(x.message||x),'error']}
+  postMessage({type:'result',id:m.id,idx:k,stdout:r[0],stderr:r[1],status:r[2]});
+  if(r[2]==='compile'){for(let q=k+1;q<m.inputs.length;q++)postMessage({type:'result',id:m.id,idx:q,stdout:'',stderr:r[1],status:'compile'});break}}
+ postMessage({type:'done',id:m.id})};`,
+ruby:()=>`importScripts(${JSON.stringify(CONFIG.rubyUmd)});const WASM=${JSON.stringify(CONFIG.rubyWasm)};let mod=null;
+const RB=\`
+require 'stringio'
+require 'js'
+__src = JS.global[:__src].to_s
+__inp = JS.global[:__inp].to_s
+__out = StringIO.new
+__status = 'ok'
+__err = ''
+$stdin = StringIO.new(__inp)
+$stdout = __out
+$stderr = StringIO.new
+begin
+  eval(__src, TOPLEVEL_BINDING.dup, 'main.rb', 1)
+rescue SyntaxError => __e
+  __status = 'compile'
+  __err = __e.message
+rescue SystemExit
+rescue Exception => __e
+  __status = 'error'
+  __bt = (__e.backtrace || []).select { |l| l.start_with?('main.rb') }.first(5)
+  __err = (__bt.first || 'main.rb') + ': ' + __e.message + ' (' + __e.class.to_s + ')' + (__bt.length > 1 ? "\\\\n\\\\tfrom " + __bt[1..].join("\\\\n\\\\tfrom ") : '')
+ensure
+  $stdout = STDOUT
+  $stdin = STDIN
+end
+[__out.string, __err, __status].join("\\\\u0000")
+\`;
+async function boot(id){if(mod)return;postMessage({type:'status',id,msg:'Loading Ruby — about 30 MB, first time only…'});const r=await fetch(WASM);if(!r.ok)throw new Error('HTTP '+r.status);mod=await WebAssembly.compile(await r.arrayBuffer())}
+onmessage=async e=>{const m=e.data;if(m.type!=='run')return;
+ try{await boot(m.id)}catch(x){for(let k=0;k<m.inputs.length;k++)postMessage({type:'result',id:m.id,idx:k,stdout:'',stderr:'Could not load Ruby: '+x.message,status:'system'});postMessage({type:'done',id:m.id});return}
+ for(let k=0;k<m.inputs.length;k++){postMessage({type:'begin',id:m.id,idx:k});
+  let r;try{const{vm}=await self['ruby-wasm-wasi'].DefaultRubyVM(mod,{consolePrint:false});self.__src=m.code;self.__inp=m.inputs[k];r=vm.eval(RB).toString().split('\\u0000')}catch(x){r=['',String(x.message||x),'error']}
+  postMessage({type:'result',id:m.id,idx:k,stdout:r[0],stderr:r[1],status:r[2]});
+  if(r[2]==='compile'){for(let q=k+1;q<m.inputs.length;q++)postMessage({type:'result',id:m.id,idx:q,stdout:'',stderr:r[1],status:'compile'});break}}
+ postMessage({type:'done',id:m.id})};`,
+cpp:()=>`const CL=${JSON.stringify(CONFIG.clang)},SH=${JSON.stringify(CONFIG.wasiShim)};let C=null,W=null,first=true;
+const dec=()=>new TextDecoder();const enc=new TextEncoder();
+onmessage=async e=>{const m=e.data;if(m.type!=='run')return;
+ const fail=(msg,st)=>{for(let k=0;k<m.inputs.length;k++)postMessage({type:'result',id:m.id,idx:k,stdout:'',stderr:msg,status:st});postMessage({type:'done',id:m.id})};
+ try{if(!C){postMessage({type:'status',id:m.id,msg:'Loading the C++ compiler — about 100 MB, first time only…'});C=await import(CL);W=await import(SH)}}catch(x){return fail('Could not load the C++ compiler: '+x.message,'system')}
+ postMessage({type:'status',id:m.id,msg:first?'Compiling (the first compile takes longer)…':'Compiling…'});
+ let err='';const d=dec();let mod;
+ try{const out=await C.runClang(['clang++','-std=c++17','-O1','-fno-exceptions','main.cpp','-o','main.wasm'],{'main.cpp':m.code},{stdout:()=>{},stderr:b=>{if(b)err+=d.decode(b,{stream:true})},fetchProgress:p=>{if(p.totalLength)postMessage({type:'status',id:m.id,msg:'Downloading the C++ compiler… '+Math.round(100*p.doneLength/p.totalLength)+'%'})}});
+  first=false;mod=await WebAssembly.compile(out['main.wasm'])}
+ catch(x){first=false;const msg=(err||String(x.message||x)).replace(/\\/tmp\\/[\\w.-]+/g,'main.o');return fail(msg.trim()||'Compilation failed','compile')}
+ for(let k=0;k<m.inputs.length;k++){postMessage({type:'begin',id:m.id,idx:k});
+  let so='',se='';const d1=dec(),d2=dec();
+  const w=new W.WASI(['main'],[],[new W.OpenFile(new W.File(enc.encode(m.inputs[k]))),new W.ConsoleStdout(b=>{so+=d1.decode(b,{stream:true})}),new W.ConsoleStdout(b=>{se+=d2.decode(b,{stream:true})})]);
+  let status='ok';
+  try{const inst=await WebAssembly.instantiate(mod,{wasi_snapshot_preview1:w.wasiImport});const code=w.start(inst);if(code)status='error',se+=(se?'\\n':'')+'Program exited with code '+code}
+  catch(x){status='error';se+=(se?'\\n':'')+'Runtime error: '+(x.message||x)}
+  postMessage({type:'result',id:m.id,idx:k,stdout:so,stderr:se,status})}
+ postMessage({type:'done',id:m.id})};`
+};
+const Runner=(()=>{const W={},URLS={};let seq=0;
+ function worker(lang){if(W[lang])return W[lang];if(!URLS[lang])URLS[lang]=URL.createObjectURL(new Blob([WORKER_SRC[lang]()],{type:'text/javascript'}));W[lang]=new Worker(URLS[lang],(lang==='cpp'||lang==='python')?{type:'module'}:undefined);return W[lang]}
+ function kill(lang){if(W[lang]){W[lang].terminate();delete W[lang]}}
+ // run code once per input. onStatus(msg) for loading messages; returns array of {stdout,stderr,status,ms}
+ function run(lang,code,inputs,{timeout=5000,onStatus=()=>{},onResult=()=>{}}={}){
+  return new Promise(resolve=>{const results=new Array(inputs.length).fill(null);let base=0;
+   const go=()=>{const id=++seq;const w=worker(lang);let timer=null,t0=0;const rest=inputs.slice(base);
+    const arm=ms=>{clearTimeout(timer);timer=setTimeout(onTimeout,ms)};
+    const onTimeout=()=>{w.onmessage=null;kill(lang);const idx=curIdx;
+     if(idx<0){for(let k=base;k<inputs.length;k++)results[k]=results[k]||{stdout:'',stderr:'Timed out while loading or compiling.',status:'system',ms:0};finish();return}
+     results[base+idx]={stdout:partial,stderr:`Time limit exceeded (${(timeout/1000).toFixed(1)} s) — is there an infinite loop, or is the program waiting for more input?`,status:'timeout',ms:timeout};onResult(base+idx,results[base+idx]);
+     base=base+idx+1;if(base>=inputs.length)finish();else go()};
+    let curIdx=-1,partial='';t0=performance.now();
+    arm(240000);
+    w.onmessage=e=>{const m=e.data;if(m.id!==id)return;
+     if(m.type==='status'){onStatus(m.msg);arm(240000)}
+     else if(m.type==='begin'){curIdx=m.idx;t0=performance.now();onStatus('');arm(timeout)}
+     else if(m.type==='result'){const r={stdout:m.stdout,stderr:m.stderr,status:m.status,ms:Math.round(performance.now()-t0)};results[base+m.idx]=r;onResult(base+m.idx,r);curIdx=-1;arm(240000)}
+     else if(m.type==='done'){clearTimeout(timer);w.onmessage=null;finish()}};
+    w.onerror=ev=>{clearTimeout(timer);kill(lang);for(let k=base;k<inputs.length;k++)results[k]=results[k]||{stdout:'',stderr:'The runner crashed: '+(ev.message||'unknown error'),status:'system',ms:0};finish()};
+    w.postMessage({type:'run',id,code,inputs:rest})};
+   const finish=()=>{onStatus('');resolve(results.map(r=>r||{stdout:'',stderr:'Not run',status:'system',ms:0}))};
+   go()})}
+ return{run,kill}})();
+/*RUN-END*/
+/*SAMPLES-START*/
+const SAMPLES=[
+{id:'java-digit-sum',title:'Sum of digits',lang:'java',due:'',paste:'warn',timeout:5000,
+instructions:`Write a program that reads one non-negative integer from the keyboard and prints the sum of its digits.
+
+Print exactly one line in this form:
+
+    Sum of digits: 10
+
+Use a loop with % and / — do not convert the number to a String.`,
+starter:`import java.util.Scanner;
+
+public class Main {
+  public static void main(String[] args) {
+    Scanner input = new Scanner(System.in);
+    int n = input.nextInt();
+    // Your code here
+  }
+}`,
+tests:[{name:'Four digits',input:'1234',expected:'Sum of digits: 10',points:3,mode:'trim',hidden:false},
+{name:'Zero',input:'0',expected:'Sum of digits: 0',points:3,mode:'trim',hidden:false},
+{name:'Large number',input:'2147483647',expected:'Sum of digits: 46',points:4,mode:'trim',hidden:true}]},
+{id:'python-word-stats',title:'Word statistics',lang:'python',due:'',paste:'warn',timeout:5000,
+instructions:`Read one line of text. Print the number of words, then the longest word. If two words tie for longest, print the one that appears first.
+
+Example — for the input  the quick brown fox  print:
+
+    Words: 4
+    Longest: quick`,
+starter:`line = input()
+# Your code here
+`,
+tests:[{name:'Example',input:'the quick brown fox',expected:'Words: 4\nLongest: quick',points:4,mode:'trim',hidden:false},
+{name:'Extra spaces',input:'  data   mining  ',expected:'Words: 2\nLongest: mining',points:3,mode:'trim',hidden:false},
+{name:'Tie goes to the first',input:'cat dog emu',expected:'Words: 3\nLongest: cat',points:3,mode:'trim',hidden:true}]},
+{id:'cpp-grade-average',title:'Grade average',lang:'cpp',due:'',paste:'warn',timeout:5000,
+instructions:`Read a count n, then n integer scores. Print the average with exactly two decimal places and the letter grade for that average (A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, otherwise F).
+
+Example — for the input  3  90 85 85  print:
+
+    Average: 86.67
+    Letter: B`,
+starter:`#include <iostream>
+#include <iomanip>
+using namespace std;
+
+int main() {
+  int n;
+  cin >> n;
+  // Your code here
+  return 0;
+}`,
+tests:[{name:'Example',input:'3\n90 85 85',expected:'Average: 86.67\nLetter: B',points:4,mode:'trim',hidden:false},
+{name:'Perfect scores',input:'2\n100 100',expected:'Average: 100.00\nLetter: A',points:3,mode:'trim',hidden:false},
+{name:'Failing average',input:'4\n50 60 40 55',expected:'Average: 51.25\nLetter: F',points:3,mode:'trim',hidden:true}]},
+{id:'ruby-fizzbuzz',title:'FizzBuzz',lang:'ruby',due:'',paste:'warn',timeout:5000,
+instructions:`Read a number n. For each number from 1 to n print the number — but print Fizz for multiples of 3, Buzz for multiples of 5, and FizzBuzz for multiples of both.`,
+starter:`n = gets.to_i
+# Your code here
+`,
+tests:[{name:'Up to 5',input:'5',expected:'1\n2\nFizz\n4\nBuzz',points:4,mode:'trim',hidden:false},
+{name:'Up to 15',input:'15',expected:'1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz',points:6,mode:'trim',hidden:true}]},
+{id:'lisp-list-stats',title:'List statistics',lang:'lisp',due:'',paste:'warn',timeout:5000,
+instructions:`The input is one Lisp list of integers, for example  (3 1 4 1 5) . Read it with (read) and print three lines:
+
+    Sum: 14
+    Max: 5
+    Reversed: (5 1 4 1 3)
+
+Write your own recursive function for the sum; you may use built-ins for the rest.`,
+starter:`(defun my-sum (lst)
+  ;; Your code here
+  )
+
+(let ((lst (read)))
+  ;; Print the three lines here
+  )`,
+tests:[{name:'Example',input:'(3 1 4 1 5)',expected:'Sum: 14\nMax: 5\nReversed: (5 1 4 1 3)',points:5,mode:'trim',hidden:false},
+{name:'Negative numbers',input:'(-2 -7 -1)',expected:'Sum: -10\nMax: -1\nReversed: (-1 -7 -2)',points:5,mode:'trim',hidden:true}]}
+];
+/*SAMPLES-END*/
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const SALT='cs-autograder/v1/integrity-seal';
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'assignment';
+const fmtDate=t=>t?new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const mins=ms=>ms<60000?Math.round(ms/1000)+' s':(ms/60000).toFixed(ms<600000?1:0)+' min';
+function toast(msg){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+async function sha(s){if(!crypto.subtle)return'unavailable';const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const testsKey=a=>JSON.stringify((a.tests||[]).map(t=>[t.input,t.expected,+t.points||0,t.mode||'trim']));
+function download(name,text,type='application/json'){try{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied to the clipboard.');return true}catch(e){toast('Copying was blocked by the browser.');return false}}
+const LC=l=>(LANGS[l]||{color:'#444'}).color;
+const chip=l=>`<span class="chip" style="--lc:${LC(l)}">${esc((LANGS[l]||{name:l}).name)}</span>`;
+
+/* ---------- syntax highlight ---------- */
+const KWS={java:'abstract boolean break byte case char class continue default do double else extends final float for if import int long new null private protected public return short static switch this true false void while var',
+ python:'and as assert break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield print input range len int str float',
+ cpp:'auto bool break case char class const continue default delete do double else enum false float for if include int long namespace new nullptr private protected public return short signed sizeof static string struct switch template this true typedef unsigned using vector void while cin cout endl std',
+ ruby:'alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield puts gets print require attr_accessor',
+ lisp:'defun defvar defparameter let let* lambda if cond when unless and or not setf setq loop for in from to below collect do dolist dotimes format print car cdr cons list null nil t mapcar reduce funcall apply return progn'};
+function hl(code,lang){const kw=new Set((KWS[lang]||'').split(' '));const com=lang==='python'||lang==='ruby'?'#':lang==='lisp'?';':'//';
+ const re=new RegExp(`(${com==='//'?'\\/\\/':com}.*$)|("(?:[^"\\\\]|\\\\.)*"?)|('(?:[^'\\\\]|\\\\.)*'?)|\\b(\\d+(?:\\.\\d+)?)\\b|([A-Za-z_*][\\w*-]*)`,'g');
+ return code.split('\n').map(l=>{let o='',last=0;l.replace(re,(m,c,s,ch,n,w,off)=>{o+=esc(l.slice(last,off));if(c)o+=`<span class="t-com">${esc(m)}</span>`;else if(s||(ch&&lang!=='lisp'))o+=`<span class="t-str">${esc(m)}</span>`;else if(ch)o+=esc(m);else if(n)o+=`<span class="t-num">${esc(m)}</span>`;else if(kw.has(w))o+=`<span class="t-kw">${esc(m)}</span>`;else o+=esc(m);last=off+m.length;return m});return o+esc(l.slice(last))})}
+function codeBlock(code,lang,addLines){const L=hl(code,lang);return`<div class="code">${L.map((l,i)=>`<div class="${addLines&&addLines.has(i)?'add':''}"><i>${i+1}</i><span>${l||' '}</span></div>`).join('')}</div>`}
+
+/* ---------- output comparison ---------- */
+const MODES={trim:'Ignore trailing spaces',exact:'Exact',ws:'Ignore all spacing',nocase:'Ignore case and trailing spaces',contains:'Output contains expected',numbers:'Numbers match (±0.0001)'};
+function norm(s){return String(s??'').replace(/\r\n?/g,'\n')}
+function trimLines(s){return norm(s).split('\n').map(l=>l.replace(/\s+$/,'')).join('\n').replace(/\n+$/,'')}
+function same(mode,exp,got){exp=norm(exp);got=norm(got);switch(mode){case'exact':return exp===got;case'ws':return exp.replace(/\s+/g,' ').trim()===got.replace(/\s+/g,' ').trim();case'nocase':return trimLines(exp).toLowerCase()===trimLines(got).toLowerCase();case'contains':return got.includes(exp.trim());
+ case'numbers':{const N=s=>(s.match(/-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g)||[]).map(Number);const a=N(exp),b=N(got);return a.length===b.length&&a.every((x,i)=>Math.abs(x-b[i])<=1e-4*Math.max(1,Math.abs(x)))}
+ default:return trimLines(exp)===trimLines(got)}}
+function diffPre(exp,got){const E=trimLines(exp).split('\n'),G=trimLines(got).split('\n');const n=Math.max(E.length,G.length);
+ const show=(arr,other)=>Array.from({length:n},(_,i)=>{const l=arr[i];if(l===undefined)return'';const bad=l!==other[i];return bad?`<span class="x">${esc(l)||' '}</span>`:esc(l)}).join('\n');
+ return`<div class="io"><div><span class="small">Expected</span><pre>${show(E,G)}</pre></div><div><span class="small">Your output</span><pre>${show(G,E)||'<span class="small">(nothing)</span>'}</pre></div></div>`}
+
+/* ---------- grading ---------- */
+async function grade(a,code,opt={}){const tests=a.tests||[];
+ const res=await Runner.run(a.lang,code,tests.map(t=>t.input||''),{timeout:+a.timeout||5000,onStatus:opt.onStatus,onResult:opt.onResult});
+ const out=tests.map((t,i)=>{const r=res[i];const pass=r.status==='ok'&&same(t.mode,t.expected,r.stdout);return{name:t.name,hidden:!!t.hidden,pass,points:pass?(+t.points||0):0,max:+t.points||0,stdout:r.stdout,stderr:r.stderr,status:r.status,ms:r.ms,expected:t.expected,input:t.input,mode:t.mode}});
+ return{tests:out,score:out.reduce((s,t)=>s+t.points,0),max:out.reduce((s,t)=>s+t.max,0)}}
+
+/* ---------- assignments ---------- */
+let SITE={course:'',assignments:[]},SITE_OK=false;
+async function loadSite(){try{const r=await fetch('assignments.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.assignments)){SITE=j;SITE_OK=true}}}catch(e){}}
+const WSK='ag-instructor-v1';
+function ws(){let w=LS.get(WSK,null);if(!w){const src=SITE_OK&&SITE.assignments.length?SITE.assignments:SAMPLES;w={course:SITE.course||'',assignments:src.map(a=>({...a,ref:a.ref||'',tests:(a.tests||[]).map(t=>({...t}))}))};LS.set(WSK,w)}return w}
+const opened=()=>LS.get('ag-opened-v1',[]);
+function studentList(){const m=new Map();for(const a of SITE.assignments)m.set(a.id,{...a,src:'site'});for(const a of opened())if(!m.has(a.id))m.set(a.id,{...a,src:'file'});return[...m.values()]}
+function findAssignment(id){return studentList().find(a=>a.id===id)||(LS.get(WSK,null)?.assignments||[]).map(a=>({...a,src:'draft'})).find(a=>a.id===id)}
+const publicCopy=a=>{const{ref,src,...rest}=a;return rest};
+
+/* ---------- integrity tracker ---------- */
+function tracker(ta,key,starter,policy){
+ const st=LS.get(key,null)||{code:starter,events:[['start',Date.now(),{len:starter.length}]],snaps:[[Date.now(),starter]],copied:[]};
+ ta.value=st.code;let last=st.code,pend=null,lastSnap=st.snaps.length?st.snaps[st.snaps.length-1][0]:0,awayAt=0,saveT;
+ const now=()=>Date.now();
+ const log=(type,data)=>{st.events.push([type,now(),data||{}]);if(st.events.length>6000){/* compact oldest typing */st.events=st.events.filter((e,i)=>i>st.events.length-5000||e[0]!=='type')}};
+ const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{st.code=ta.value;if(!LS.set(key,st)){st.snaps=st.snaps.filter((s,i)=>i%2===0||i===st.snaps.length-1);LS.set(key,st)}},400)};
+ const snap=force=>{const t=now();if(force||t-lastSnap>20000){st.snaps.push([t,ta.value]);lastSnap=t;if(st.snaps.length>300)st.snaps=st.snaps.filter((s,i)=>i===0||i%2===1||i>=st.snaps.length-50)}};
+ const addTyped=n=>{const e=st.events[st.events.length-1];const t=now();if(e&&e[0]==='type'&&t-e[1]<4000){e[2].n+=n;e[2].t2=t}else log('type',{n,t2:t})};
+ const addDel=n=>{const e=st.events[st.events.length-1];const t=now();if(e&&e[0]==='del'&&t-e[1]<4000)e[2].n+=n;else log('del',{n})};
+ let internalEdit=false;
+ ta.addEventListener('beforeinput',ev=>{const it=ev.inputType||'';
+  if(it==='insertText'||it==='insertLineBreak'||it==='insertCompositionText'||it==='insertReplacementText'){pend={kind:'type',n:(ev.data||'\n').length}}
+  else if(it==='insertFromPaste'||it==='insertFromPasteAsQuotation'){pend=pend&&pend.kind==='paste'?pend:{kind:'paste'}}
+  else if(it==='insertFromDrop'){pend={kind:'drop'}}
+  else if(it.startsWith('delete')){pend={kind:'del'}}
+  else if(it.startsWith('history')){pend={kind:'undo'}}
+  else pend={kind:'other'}});
+ ta.addEventListener('copy',()=>{const s=ta.value.slice(ta.selectionStart,ta.selectionEnd);if(s){st.copied.push(s);st.copied=st.copied.slice(-30)}});
+ ta.addEventListener('cut',()=>{const s=ta.value.slice(ta.selectionStart,ta.selectionEnd);if(s){st.copied.push(s);st.copied=st.copied.slice(-30)}});
+ ta.addEventListener('paste',ev=>{const text=(ev.clipboardData&&ev.clipboardData.getData('text'))||'';const internal=st.copied.includes(text)||(text.length<=3);
+  if(!internal&&policy==='block'){ev.preventDefault();log('pasteBlocked',{n:text.length,text:text.slice(0,600)});save();toast('Pasting from outside this editor is turned off for this assignment. Type your code instead.');return}
+  pend={kind:'paste',text,internal};if(!internal&&policy==='warn'&&text.length>=20)toast('Pasted text is recorded with your submission.')});
+ ta.addEventListener('drop',ev=>{if(policy==='block'){ev.preventDefault();toast('Dropping text is turned off for this assignment.');log('pasteBlocked',{n:0,text:'(drag and drop)'})}});
+ ta.addEventListener('input',()=>{const v=ta.value,d=v.length-last.length;const p=pend;pend=null;
+  if(internalEdit){internalEdit=false;if(d>0)addTyped(d);else if(d<0)addDel(-d)}
+  else if(p&&p.kind==='paste'){log('paste',{n:p.text?p.text.length:Math.max(0,d),internal:!!p.internal,text:(p.text||'').slice(0,1500)});snap(true)}
+  else if(p&&p.kind==='drop'){log('drop',{n:Math.max(0,d),text:v.slice(ta.selectionStart-Math.max(0,d),ta.selectionStart).slice(0,1500)});snap(true)}
+  else if(p&&p.kind==='type'){if(d>30){log('bulk',{n:d,how:'autocomplete or input tool',text:v.slice(ta.selectionStart-d,ta.selectionStart).slice(0,1500)});snap(true)}else if(d>0)addTyped(d);else if(d<0)addDel(-d)}
+  else if(p&&p.kind==='del')addDel(Math.max(0,-d));
+  else if(p&&p.kind==='undo')log('undo',{d});
+  else if(Math.abs(d)>0){if(d>30){log('bulk',{n:d,how:'unknown source',text:''});snap(true)}else if(d>0)addTyped(d);else addDel(-d)}
+  last=v;snap(false);save()});
+ // detect changes made without any input event (e.g. a script setting the value)
+ const iv=setInterval(()=>{if(!document.body.contains(ta)){clearInterval(iv);return}if(ta.value!==last){const d=ta.value.length-last.length;log('bulk',{n:Math.abs(d),how:'changed without typing or pasting',text:''});last=ta.value;snap(true);save()}},2000);
+ const away=()=>{if(!awayAt)awayAt=now()};const back=()=>{if(awayAt){const ms=now()-awayAt;awayAt=0;if(ms>=2000){log('away',{ms});save()}}};
+ const onVis=()=>document.hidden?away():back();
+ document.addEventListener('visibilitychange',onVis);window.addEventListener('blur',away);window.addEventListener('focus',back);
+ return{st,log:(t,d)=>{log(t,d);save()},
+  set:(code,why)=>{internalEdit=false;ta.value=code;last=code;log(why||'reset',{len:code.length});snap(true);save()},
+  internal:()=>{internalEdit=true},
+  flush:()=>{st.code=ta.value;snap(true);LS.set(key,st)},
+  detach:()=>{document.removeEventListener('visibilitychange',onVis);window.removeEventListener('blur',away);window.removeEventListener('focus',back);clearInterval(iv)}}}
+function metrics(events,snaps,finalCode){
+ let burst=0,typed=0,del=0,pExt=0,pExtN=0,pInt=0,largest=0,bulk=0,bulkN=0,drops=0,awayN=0,awayMs=0,blocked=0,runs=0,tests=0;
+ const times=[];const perMin=new Map();
+ for(const[t,ts,d]of events){times.push(ts);
+  if(t==='type'){typed+=d.n;const m=Math.floor(ts/60000);perMin.set(m,(perMin.get(m)||0)+d.n);if(d.n>=60&&d.t2>ts){const r=Math.round(d.n/((d.t2-ts)/60000));if(r>burst)burst=r}}
+  else if(t==='del')del+=d.n;else if(t==='paste'){if(d.internal)pInt+=d.n;else{pExt+=d.n;pExtN++;largest=Math.max(largest,d.n)}}
+  else if(t==='drop'){drops++;pExt+=d.n;pExtN++;largest=Math.max(largest,d.n)}
+  else if(t==='bulk'){bulk+=d.n;bulkN++}else if(t==='away'){awayN++;awayMs+=d.ms}else if(t==='pasteBlocked')blocked++;else if(t==='run')runs++;else if(t==='test')tests++}
+ times.sort((a,b)=>a-b);let active=0,sessions=times.length?1:0;for(let i=1;i<times.length;i++){const g=times[i]-times[i-1];if(g<120000)active+=g;if(g>1800000)sessions++}
+ const maxCpm=Math.max(0,...perMin.values());
+ const finalLen=(finalCode||'').replace(/\s/g,'').length;const starterLen=0;
+ const share=(typed+pExt+bulk)?(pExt+bulk)/(typed+pExt+bulk):0;
+ const reasons=[];let risk='low';
+ const hi=r=>{risk='high';reasons.push(r)},md=r=>{if(risk==='low')risk='med';reasons.push(r)};
+ if(bulk>=50)hi(`${bulk} characters appeared without typing or pasting`);
+ if(burst>2000)hi(`typed at ${burst} characters a minute — far faster than a person can type`);
+ if(largest>=150)hi(`one paste of ${largest} characters`);
+ else if(share>=0.4&&finalLen>80)hi(`${Math.round(share*100)}% of the code was pasted in`);
+ if(risk!=='high'){if(pExt>=60)md(`${pExt} characters pasted from outside the editor`);if(share>=0.15&&finalLen>80&&share<0.4)md(`${Math.round(share*100)}% of the code was pasted in`);if(burst>900)md(`typed at ${burst} characters a minute — faster than people normally type, which can mean an auto-typing tool`);if(active<120000&&finalLen>250)md(`${finalLen} characters written in ${mins(active)} of activity`);if(awayN>=15)md(`left the page ${awayN} times`);if(blocked>=3)md(`${blocked} blocked paste attempts`)}
+ if(blocked&&risk==='low')reasons.push(`${blocked} blocked paste attempt${blocked>1?'s':''}`);
+ return{typed,deleted:del,pastedExternal:pExt,pastesExternal:pExtN,pastedInternal:pInt,largestPaste:largest,unexplained:bulk,unexplainedEvents:bulkN,drops,awayCount:awayN,awayMs,blockedPastes:blocked,activeMs:active,sessions,maxCpm:Math.max(maxCpm,burst),burst,pastedShare:+share.toFixed(3),runs,testRuns:tests,firstAt:times[0]||0,lastAt:times[times.length-1]||0,risk,reasons}}
+function integrityHTML(m,compact){const tot=Math.max(1,m.typed+m.pastedExternal+m.unexplained);const pct=x=>Math.round(100*x/tot);
+ const label={low:'Low',med:'Review',high:'High'}[m.risk];
+ return`<div class="lbl">Writing record <span class="r-${m.risk}">● ${label}</span></div>
+ <div class="meter" role="img" aria-label="Typed ${pct(m.typed)}%, pasted ${pct(m.pastedExternal)}%, unexplained ${pct(m.unexplained)}%"><span style="width:${pct(m.typed)}%;background:var(--ok)"></span><span style="width:${pct(m.pastedExternal)}%;background:var(--amber)"></span><span style="width:${pct(m.unexplained)}%;background:var(--bad)"></span></div>
+ <p class="small" style="margin:4px 0 0"><span style="color:var(--ok)">■</span> typed ${m.typed} · <span style="color:var(--amber)">■</span> pasted from outside ${m.pastedExternal} · <span style="color:var(--bad)">■</span> unexplained ${m.unexplained} characters</p>
+ ${compact?'':`<div class="kv"><div><b>${mins(m.activeMs)}</b><span>active writing time</span></div><div><b>${m.pastesExternal}</b><span>outside pastes (largest ${m.largestPaste})</span></div><div><b>${m.awayCount}</b><span>times left the page (${mins(m.awayMs)})</span></div><div><b>${m.maxCpm}</b><span>fastest chars / minute</span></div><div><b>${m.runs+m.testRuns}</b><span>runs and test runs</span></div><div><b>${m.sessions}</b><span>work sessions</span></div></div>`}
+ ${m.reasons.length?`<ul class="small" style="padding-left:18px;margin:8px 0 0">${m.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:''}`}
+
+/* ---------- editor ---------- */
+function editor(host,lang){host.innerHTML=`<div class="ed"><pre aria-hidden="true">1</pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor"></textarea></div>`;
+ const ta=host.querySelector('textarea'),g=host.querySelector('pre');
+ const gut=()=>{const n=ta.value.split('\n').length;if(g.childElementCount!==n||!g.dataset.n||+g.dataset.n!==n){g.dataset.n=n;g.textContent=Array.from({length:n},(_,i)=>i+1).join('\n')}g.scrollTop=ta.scrollTop};
+ ta.addEventListener('input',gut);ta.addEventListener('scroll',()=>{g.scrollTop=ta.scrollTop});
+ return{ta,gut}}
+function editorKeys(ta,tr,onRun){const ind=lang=>'  ';
+ ta.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();onRun();return}
+  if(ev.key==='Tab'&&!ev.shiftKey){ev.preventDefault();tr.internal();ta.setRangeText('  ',ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'));return}
+  if(ev.key==='Enter'&&!ev.shiftKey&&!ev.altKey){const s=ta.selectionStart;const ls=ta.value.lastIndexOf('\n',s-1)+1;const cur=ta.value.slice(ls,s);let id=/^[ \t]*/.exec(cur)[0];if(/[{:(\[]\s*$/.test(cur)||/\b(do|then)\s*$/.test(cur))id+='  ';if(id){ev.preventDefault();tr.internal();ta.setRangeText('\n'+id,s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}}})}
+function mdLite(t){const blocks=String(t||'').replace(/\r/g,'').split(/\n{2,}/);return blocks.map(b=>{if(/^( {4}|\t)/.test(b))return`<pre>${esc(b.replace(/^( {4}|\t)/gm,''))}</pre>`;if(/^[-*] /.test(b))return`<ul>${b.split('\n').map(l=>`<li>${inl(l.replace(/^[-*] /,''))}</li>`).join('')}</ul>`;return`<p>${inl(b).replace(/\n/g,'<br>')}</p>`}).join('')}
+const inl=s=>esc(s).replace(/`([^`]+)`/g,'<code class="mono">$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+
+/* ---------- student: list ---------- */
+const me=()=>LS.get('ag-student-v1',{name:'',id:''});
+function studentHome(){
+ const list=studentList();const w=LS.get(WSK,null);const drafts=w?w.assignments.filter(a=>!list.some(b=>b.id===a.id)):[];
+ const card=(a,tag)=>{const s=LS.get('ag-ws-'+a.id,null);const best=LS.get('ag-best-'+a.id,null);return`<a class="card" href="#a-${esc(a.id)}" style="--lc:${LC(a.lang)}"><span>${chip(a.lang)} ${tag||''}</span><b>${esc(a.title)}</b><span class="small">${(a.tests||[]).length} tests · ${(a.tests||[]).reduce((s,t)=>s+(+t.points||0),0)} points${a.due?' · due '+esc(a.due):''}</span><span class="small">${best?`Best test score: ${best.score}/${best.max}`:s?'In progress':'Not started'}</span></a>`};
+ $('#main').innerHTML=`<section class="band"><div class="wrap">
+  <h1>${esc(SITE.course||'Your assignments')}</h1>
+  <p class="lede">Pick an assignment, write your code in the editor, and run the tests as often as you like. When you are done, download your submission file and upload it to Canvas.</p>
+  <div class="notice"><b>What this page records.</b> The editor keeps a record of how your code is written — characters typed, anything pasted from outside the editor, and when you leave the page. That record is saved in your submission so your instructor can see your work develop. Nothing is sent anywhere until you upload the file yourself.</div>
+  ${list.length?`<div class="cards">${list.map(a=>card(a,a.src==='file'?'<span class="tag">opened from a file</span>':'')).join('')}</div>`:`<p class="small" style="margin-top:18px">${SITE_OK?'No assignments have been posted yet.':'No assignment list was found next to this page.'} If your instructor gave you an assignment file, open it below.</p>`}
+  <div class="ctrls" style="margin-top:22px"><label><span>Open an assignment file</span><input type="file" id="af" accept=".json,application/json"></label></div>
+  ${drafts.length?`<h2 style="margin-top:28px">Instructor drafts in this browser</h2><p class="small" style="margin-top:-4px">Only you can see these — they come from the Instructor page. Use them to try an assignment the way a student will.</p><div class="cards">${drafts.map(a=>card(a,'<span class="tag">draft</span>')).join('')}</div>`:''}
+ </div></section>`;
+ $('#af').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j.assignments)?j.assignments:(j.tests?[j]:[]);if(!arr.length)throw 0;const o=opened().filter(a=>!arr.some(b=>b.id===a.id));LS.set('ag-opened-v1',o.concat(arr.map(publicCopy)));toast(`Opened ${arr.length} assignment${arr.length>1?'s':''}.`);studentHome()}catch(x){toast('That file is not an assignment file.')}}}
+
+/* ---------- student: workspace ---------- */
+function studentAssignment(a){
+ const key='ag-ws-'+a.id;const L=LANGS[a.lang];const vis=(a.tests||[]).filter(t=>!t.hidden);const hidN=(a.tests||[]).length-vis.length;
+ const pol={allow:'Pasting is allowed and recorded.',warn:'Pasting is allowed, but everything pasted from outside the editor is recorded and shown to your instructor.',block:'Pasting from outside this editor is turned off. Type your code yourself.'}[a.paste||'warn'];
+ document.documentElement.style.setProperty('--c',LC(a.lang));
+ $('#main').innerHTML=`<section class="band" style="padding-bottom:14px"><div class="wrap">
+  <a href="#" class="small">← All assignments</a>
+  <h1 style="margin-top:8px">${esc(a.title)}</h1>
+  <p class="small" style="margin-top:8px">${chip(a.lang)} &nbsp;${(a.tests||[]).length} tests · ${(a.tests||[]).reduce((s,t)=>s+(+t.points||0),0)} points${a.due?` · due ${esc(a.due)}`:''}${a.src==='draft'?' · <span class="tag">instructor draft</span>':''}</p></div></section>
+ <section class="band" style="padding-top:0"><div class="wrap grid">
+  <div class="sheet"><h2>Instructions</h2><div class="instr">${mdLite(a.instructions)}</div>
+   <h3>Tests</h3>${vis.length?`<ul class="tests">${vis.map(t=>`<li><div class="th"><b>${esc(t.name)}</b><span class="small">${+t.points||0} pt</span></div><div class="io"><div><span class="small">Input</span><pre>${esc(t.input)||'<span class="small">(none)</span>'}</pre></div><div><span class="small">Expected output</span><pre>${esc(t.expected)}</pre></div></div></li>`).join('')}</ul>`:''}
+   ${hidN?`<p class="small">Plus ${hidN} hidden test${hidN>1?'s':''}. You will see whether they pass, but not their input.</p>`:''}
+   <p class="small">Output is compared ${esc((MODES[(a.tests||[])[0]?.mode||'trim']||'').toLowerCase())}. Print exactly what the tests expect — no extra prompts.</p>
+  </div>
+  <div class="sheet">
+   <h2>Your code <span class="small" style="font-weight:600">· ${esc(L.file)}</span></h2>
+   <div class="notice" style="margin-top:0"><b>Recorded:</b> typing, pasting and time away from this page. ${esc(pol)}</div>
+   <div id="ed"></div>
+   <div class="lbl">Keyboard input for Run <span>one value per line</span></div>
+   <textarea id="stdin" spellcheck="false" style="min-height:58px;margin-top:4px" aria-label="Keyboard input"></textarea>
+   <div class="ctrls"><button id="run">Run</button><button class="pri" id="test">Run tests</button><button id="sub">Submit…</button><button class="sm" id="reset">Reset to starter</button></div>
+   <div class="status" id="stat" aria-live="polite"></div>
+   <div id="out"></div>
+  </div></div></section>`;
+ const {ta,gut}=editor($('#ed'),a.lang);
+ const tr=tracker(ta,key,a.starter||'',a.paste||'warn');gut();
+ const sv=LS.get(key+'-in','');$('#stdin').value=sv||(vis[0]?vis[0].input:'');$('#stdin').oninput=e=>LS.set(key+'-in',e.target.value);
+ let busy=false;const setBusy=b=>{busy=b;['run','test','sub'].forEach(i=>$('#'+i).disabled=b)};
+ const stat=m=>{$('#stat').textContent=m||''};
+ const run=async()=>{if(busy)return;setBusy(true);tr.log('run');stat('Running…');
+  const[r]=await Runner.run(a.lang,ta.value,[$('#stdin').value],{timeout:+a.timeout||5000,onStatus:m=>stat(m||'Running…')});
+  stat(`${r.status==='ok'?'Finished':r.status==='compile'?'Did not compile':r.status==='timeout'?'Stopped':'Stopped with an error'}${r.ms?` in ${r.ms} ms`:''}.`);
+  $('#out').innerHTML=`<div class="lbl">Output</div><div class="console">${esc(r.stdout)||(r.stderr?'':'<span class="d">(no output)</span>')}${r.stderr?`<span class="e">${r.stdout?'\n':''}${esc(r.stderr)}</span>`:''}</div>`;setBusy(false)};
+ const showResults=(g,sub)=>{const pct=g.max?Math.round(100*g.score/g.max):0;
+  $('#out').innerHTML=`<div class="lbl">Test results</div><div class="score"><span class="big">${g.score} / ${g.max}</span><span class="small">${pct}% · ${g.tests.filter(t=>t.pass).length} of ${g.tests.length} tests passed</span></div>
+  <ul class="tests">${g.tests.map((t,i)=>`<li><div class="th"><span class="mark ${t.pass?'ok':'bad'}" aria-label="${t.pass?'passed':'failed'}">${t.pass?'✓':'✗'}</span><b>${esc(t.name)}</b><span class="small">${t.points}/${t.max} pt${t.hidden?' · hidden test':''}</span></div>
+   ${t.pass?'':t.hidden?`<p class="small" style="margin:6px 0 0 38px">${t.status==='compile'?'Your code did not compile.':t.status==='timeout'?'Took too long.':t.status==='error'?'Your program stopped with an error.':'The output did not match.'}</p>`:
+   `${t.status!=='ok'?`<div class="console" style="margin-left:38px"><span class="e">${esc(t.stderr)}</span></div>`:''}${t.status==='ok'||t.stdout?`<div style="margin-left:38px">${t.input?`<p class="small" style="margin:6px 0 0">Input: <span class="mono">${esc(t.input.replace(/\n/g,' ⏎ '))}</span></p>`:''}${diffPre(t.expected,t.stdout)}</div>`:''}`}</li>`).join('')}</ul>${sub||''}`};
+ const test=async()=>{if(busy)return;setBusy(true);stat('Running tests…');$('#out').innerHTML='';
+  const g=await grade(a,ta.value,{onStatus:m=>stat(m||'Running tests…')});tr.log('test',{score:g.score,max:g.max});
+  const best=LS.get('ag-best-'+a.id,null);if(!best||g.score>=best.score)LS.set('ag-best-'+a.id,{score:g.score,max:g.max});
+  stat('');showResults(g);setBusy(false);return g};
+ const submit=async()=>{if(busy)return;const p=me();
+  $('#out').innerHTML=`<div class="lbl">Submit</div><p class="small">Your tests run once more, then a submission file is made for you to upload to Canvas.</p>
+  <div class="form"><label>Your name<input type="text" id="sn" value="${esc(p.name)}" autocomplete="name"></label><label>Student ID<input type="text" id="si" value="${esc(p.id)}"></label></div>
+  <div class="ctrls"><button class="pri" id="go">Make my submission file</button><button id="cancel">Cancel</button></div>`;
+  $('#cancel').onclick=()=>{$('#out').innerHTML=''};$('#sn').focus();
+  $('#go').onclick=async()=>{const name=$('#sn').value.trim(),sid=$('#si').value.trim();if(!name||!sid){toast('Enter your name and student ID.');return}LS.set('ag-student-v1',{name,id:sid});
+   setBusy(true);$('#go').disabled=true;stat('Running tests…');const g=await grade(a,ta.value,{onStatus:m=>stat(m||'Running tests…')});tr.log('submit',{score:g.score,max:g.max});tr.flush();
+   const m=metrics(tr.st.events,tr.st.snaps,ta.value);
+   const payload={format:'cs-autograder-submission',version:1,student:{name,id:sid},assignment:{id:a.id,title:a.title,lang:a.lang,tests:await sha(testsKey(a))},submittedAt:new Date().toISOString(),code:ta.value,selfCheck:{score:g.score,max:g.max,passed:g.tests.map(t=>t.pass)},metrics:m,events:tr.st.events,snapshots:tr.st.snaps,userAgent:navigator.userAgent};
+   const body=JSON.stringify(payload);const seal=await sha(body+SALT);const file=JSON.stringify({...payload,seal});
+   const fname=`${slug(sid)}_${a.id}.json`;const ok=download(fname,file);
+   stat('');showResults(g,`<div class="notice" style="margin-top:16px"><b>${ok?'Your submission file has downloaded':'Your submission file is ready'}:</b> <span class="mono">${esc(fname)}</span>. Upload it to the matching Canvas assignment. You can keep working and submit again — only the file you upload counts.
+    <div class="ctrls"><button class="sm" id="again">Download again</button><button class="sm" id="cp">Copy the file’s contents</button></div>${integrityHTML(m,true)}</div>`);
+   $('#again').onclick=()=>download(fname,file);$('#cp').onclick=()=>copyText(file);setBusy(false)}};
+ $('#run').onclick=run;$('#test').onclick=test;$('#sub').onclick=submit;
+ $('#reset').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Really reset? Your code will be replaced';setTimeout(()=>{delete b.dataset.sure;b.textContent='Reset to starter'},3500);return}tr.set(a.starter||'','reset');gut();delete b.dataset.sure;b.textContent='Reset to starter'};
+ editorKeys(ta,tr,test);
+ return()=>tr.detach()}
+
+/* ---------- instructor ---------- */
+let gradeState={rows:[],sort:'name',dir:1,sel:-1,rawAs:''};
+function instructor(tab){
+ document.documentElement.style.setProperty('--c','var(--ink)');
+ const w=ws();
+ $('#main').innerHTML=`<section class="band" style="padding-bottom:10px"><div class="wrap"><h1>Instructor</h1>
+  <p class="lede">Write assignments and tests, publish them for students, and grade the submission files students upload to Canvas.</p>
+  <div class="tabs" style="margin-top:16px" role="tablist"><a href="#instructor" class="${tab==='a'?'on':''}">Assignments</a><a href="#grade" class="${tab==='g'?'on':''}">Grade submissions</a></div></div></section>
+  <section class="band" style="padding-top:8px"><div class="wrap" id="itab"></div></section>`;
+ if(tab==='g')gradeTab();else assignTab(w)}
+let curA=0;
+function assignTab(w){const el=$('#itab');curA=Math.min(curA,Math.max(0,w.assignments.length-1));
+ const save=()=>LS.set(WSK,w);
+ const render=()=>{const a=w.assignments[curA];
+  el.innerHTML=`<div class="grid" style="grid-template-columns:minmax(0,.55fr) minmax(0,1.45fr)">
+  <div class="sheet"><h2>Assignments</h2>
+   <div class="alist">${w.assignments.map((x,i)=>`<button data-i="${i}" class="${i===curA?'on':''}" style="--lc:${LC(x.lang)}">${chip(x.lang)} ${esc(x.title)}<br><span class="small">${esc(x.id)} · ${(x.tests||[]).length} tests</span></button>`).join('')||'<p class="small">No assignments yet.</p>'}</div>
+   <div class="ctrls"><button class="sm" id="new">New assignment</button></div>
+   <h3>Publish for students</h3>
+   <p class="small">Students see the assignments in a file named <span class="mono">assignments.json</span> next to this page. Download it and upload it to the website’s GitHub repository. Reference solutions are left out.</p>
+   <div class="ctrls"><button class="sm pri" id="exp">Download assignments.json</button><button class="sm" id="cpj">Copy it</button></div>
+   <label class="small" style="display:block">Course name shown to students <input type="text" id="course" value="${esc(w.course||SITE.course||'')}" style="width:100%;margin-top:4px"></label>
+   <h3>Load</h3><div class="ctrls"><label class="small">Import a file <input type="file" id="imp" accept=".json"></label>${SITE_OK?'<button class="sm" id="fromsite">Load the published list</button>':''}</div>
+  </div>
+  <div class="sheet">${a?formHTML(a):'<p class="small">Create an assignment to begin.</p>'}</div></div>`;
+  el.querySelectorAll('.alist button').forEach(b=>b.onclick=()=>{curA=+b.dataset.i;render()});
+  $('#new').onclick=()=>{let id='assignment-'+(w.assignments.length+1);while(w.assignments.some(x=>x.id===id))id+='-x';w.assignments.push({id,title:'New assignment',lang:'python',due:'',paste:'warn',timeout:5000,instructions:'',starter:'',ref:'',tests:[{name:'Test 1',input:'',expected:'',points:1,mode:'trim',hidden:false}]});curA=w.assignments.length-1;save();render()};
+  $('#course').oninput=e=>{w.course=e.target.value;save()};
+  const pub=()=>JSON.stringify({course:w.course||'',generated:new Date().toISOString(),assignments:w.assignments.map(publicCopy)},null,1);
+  $('#exp').onclick=()=>{if(!download('assignments.json',pub()))copyText(pub())};$('#cpj').onclick=()=>copyText(pub());
+  $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j.assignments)?j.assignments:[j];let n=0;for(const x of arr){if(!x.id||!x.tests)continue;const k=w.assignments.findIndex(y=>y.id===x.id);if(k>=0)w.assignments[k]={...w.assignments[k],...x};else w.assignments.push(x);n++}if(j.course)w.course=j.course;save();toast(`Imported ${n} assignment${n===1?'':'s'}.`);render()}catch(x){toast('That file could not be read.')}};
+  const fs=$('#fromsite');if(fs)fs.onclick=()=>{for(const x of SITE.assignments){const k=w.assignments.findIndex(y=>y.id===x.id);if(k>=0)w.assignments[k]={...w.assignments[k],...x};else w.assignments.push({...x})}if(SITE.course)w.course=SITE.course;save();toast('Loaded the published assignments.');render()};
+  if(a)bindForm(a,w,save,render)};
+ render()}
+function formHTML(a){return`<h2>Edit assignment</h2>
+ <div class="form"><label>Title<input type="text" data-f="title" value="${esc(a.title)}"></label><label>ID (used in file names)<input type="text" data-f="id" value="${esc(a.id)}" class="mono"></label>
+ <label>Language<select data-f="lang">${Object.entries(LANGS).map(([k,l])=>`<option value="${k}"${k===a.lang?' selected':''}>${l.name}</option>`).join('')}</select></label>
+ <label>Due (shown to students)<input type="text" data-f="due" value="${esc(a.due)}" placeholder="e.g. Fri Dec 12, 11:59 pm"></label>
+ <label>Pasting<select data-f="paste">${[['allow','Allow and record'],['warn','Allow, warn and record'],['block','Block outside pastes']].map(([k,n])=>`<option value="${k}"${k===(a.paste||'warn')?' selected':''}>${n}</option>`).join('')}</select></label>
+ <label>Time limit per test (seconds)<input type="number" min="1" max="60" step="1" data-f="timeout" value="${Math.round((+a.timeout||5000)/1000)}"></label></div>
+ <label class="lbl" style="flex-direction:column;align-items:stretch">Instructions <span>blank line = new paragraph · indent 4 spaces for example output · \`code\` · **bold**</span><textarea data-f="instructions" style="min-height:140px;font-family:inherit">${esc(a.instructions)}</textarea></label>
+ <label class="lbl" style="flex-direction:column;align-items:stretch">Starter code <span>what students see first</span><textarea data-f="starter" style="min-height:140px">${esc(a.starter)}</textarea></label>
+ <label class="lbl" style="flex-direction:column;align-items:stretch">Reference solution <span>kept in this browser only · used to fill in and check expected outputs</span><textarea data-f="ref" style="min-height:140px">${esc(a.ref||'')}</textarea></label>
+ <div class="ctrls"><button class="sm" id="fill">Fill expected outputs from the reference</button><button class="sm" id="chk">Check tests against the reference</button><a class="small" href="#a-${esc(a.id)}">Try it as a student →</a></div><div class="status" id="fstat"></div>
+ <h3>Tests <span class="small" style="font-weight:600">· ${(a.tests||[]).reduce((s,t)=>s+(+t.points||0),0)} points</span></h3>
+ <div id="tlist">${(a.tests||[]).map((t,i)=>`<div class="tc" data-t="${i}"><div class="row"><label>Name<input type="text" data-k="name" value="${esc(t.name)}"></label><label>Points<input type="number" min="0" step="0.5" data-k="points" value="${+t.points||0}"></label>
+  <label>Compare<select data-k="mode">${Object.entries(MODES).map(([k,n])=>`<option value="${k}"${k===(t.mode||'trim')?' selected':''}>${n}</option>`).join('')}</select></label><label style="flex-direction:row;align-items:center;gap:6px;min-height:44px"><input type="checkbox" data-k="hidden"${t.hidden?' checked':''}> Hidden</label></div>
+  <div class="io"><label class="small">Input (keyboard)<textarea data-k="input">${esc(t.input)}</textarea></label><label class="small">Expected output<textarea data-k="expected">${esc(t.expected)}</textarea></label></div>
+  <div class="ctrls" style="margin:6px 0 0"><button class="sm danger" data-del="${i}">Remove test</button><span class="small" data-res="${i}"></span></div></div>`).join('')}</div>
+ <div class="ctrls"><button class="sm" id="addt">Add a test</button><button class="sm danger" id="dela" style="margin-left:auto">Delete this assignment</button></div>`}
+function bindForm(a,w,save,render){
+ $$('[data-f]').forEach(inp=>inp.addEventListener('input',()=>{const f=inp.dataset.f;let v=inp.value;if(f==='timeout')v=Math.max(1,Math.min(60,+v||5))*1000;if(f==='id'){v=slug(v);if(w.assignments.some(x=>x!==a&&x.id===v)){$('#fstat').textContent='That ID is already used.';return}}a[f]=v;save();if(f==='lang'||f==='title'){const b=$(`.alist button[data-i="${curA}"]`);if(b)b.innerHTML=`${chip(a.lang)} ${esc(a.title)}<br><span class="small">${esc(a.id)} · ${(a.tests||[]).length} tests</span>`}}));
+ $$('#tlist .tc').forEach(box=>{const t=a.tests[+box.dataset.t];box.querySelectorAll('[data-k]').forEach(inp=>inp.addEventListener(inp.type==='checkbox'?'change':'input',()=>{const k=inp.dataset.k;t[k]=inp.type==='checkbox'?inp.checked:k==='points'?+inp.value:inp.value;save()}))});
+ $$('[data-del]').forEach(b=>b.onclick=()=>{a.tests.splice(+b.dataset.del,1);save();render()});
+ $('#addt').onclick=()=>{a.tests.push({name:'Test '+(a.tests.length+1),input:'',expected:'',points:1,mode:'trim',hidden:false});save();render()};
+ $('#dela').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete this assignment'},3500);return}w.assignments.splice(curA,1);curA=0;save();render()};
+ const runRef=async fill=>{if(!(a.ref||'').trim()){$('#fstat').textContent='Write a reference solution first.';return}$('#fstat').textContent='Running the reference…';
+  const res=await Runner.run(a.lang,a.ref,a.tests.map(t=>t.input||''),{timeout:+a.timeout||5000,onStatus:m=>{if(m)$('#fstat').textContent=m}});
+  let ok=0;res.forEach((r,i)=>{const t=a.tests[i];const span=$(`[data-res="${i}"]`);
+   if(r.status!=='ok'){span.innerHTML=`<span class="tag bad">reference ${r.status}</span> ${esc((r.stderr||'').split('\n')[0])}`;return}
+   if(fill){t.expected=r.stdout.replace(/\s+$/,'');const box=$(`.tc[data-t="${i}"] [data-k="expected"]`);if(box)box.value=t.expected;ok++;span.innerHTML='<span class="tag ok">filled</span>'}
+   else{const p=same(t.mode,t.expected,r.stdout);if(p)ok++;span.innerHTML=p?'<span class="tag ok">reference passes</span>':'<span class="tag bad">reference fails this test</span>'}});
+  save();$('#fstat').textContent=fill?`Filled ${ok} of ${a.tests.length} expected outputs.`:`The reference passes ${ok} of ${a.tests.length} tests.`};
+ $('#fill').onclick=()=>runRef(true);$('#chk').onclick=()=>runRef(false)}
+
+/* ---------- instructor: grading ---------- */
+function tokens(code,lang){let c=String(code||'');c=lang==='python'||lang==='ruby'?c.replace(/#.*$/gm,''):lang==='lisp'?c.replace(/;.*$/gm,''):c.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'');
+ const kw=new Set((KWS[lang]||'').split(' '));return(c.match(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[A-Za-z_][\w-]*|\d+(?:\.\d+)?|[^\s\w]/g)||[]).map(t=>/^[A-Za-z_]/.test(t)&&!kw.has(t)?'v':/^["']/.test(t)?'s':/^\d/.test(t)?'0':t)}
+function grams(tk){const s=new Set();for(let i=0;i+5<=tk.length;i++)s.add(tk.slice(i,i+5).join(' '));return s}
+function sim(a,b){if(!a.size||!b.size)return 0;let n=0;for(const x of a)if(b.has(x))n++;return n/(a.size+b.size-n)}
+function gradeTab(){const el=$('#itab');const asg=()=>{const m=new Map();for(const a of SITE.assignments)m.set(a.id,a);for(const a of ws().assignments)m.set(a.id,a);return[...m.values()]};
+ el.innerHTML=`<div class="drop" id="drop"><b style="font-size:18px">Drop submission files here</b><p class="small" style="margin:6px 0 10px">Submission .json files, a Canvas “Download submissions” .zip, or plain source files (.java, .py, .cpp, .rb, .lisp). Everything is graded again here — the score in a student’s file is not trusted.</p>
+  <input type="file" id="gf" multiple accept=".json,.zip,.java,.py,.cpp,.cc,.rb,.lisp,.lsp"></div>
+  <div class="ctrls"><label class="small">Plain source files are graded as <select id="rawas">${asg().map(a=>`<option value="${esc(a.id)}"${a.id===gradeState.rawAs?' selected':''}>${esc(a.title)} (${LANGS[a.lang].name})</option>`).join('')}</select></label></div>
+  <div class="status" id="gstat" aria-live="polite"></div><div id="gtable"></div><div id="gdetail"></div>`;
+ $('#rawas').onchange=e=>gradeState.rawAs=e.target.value;if(!gradeState.rawAs&&asg()[0])gradeState.rawAs=asg()[0].id;
+ const drop=$('#drop');['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+ drop.addEventListener('drop',e=>ingest([...e.dataTransfer.files]));$('#gf').onchange=e=>ingest([...e.target.files]);
+ async function loadZip(){if(window.JSZip)return window.JSZip;await new Promise((res,rej)=>{const s=document.createElement('script');s.src=CONFIG.jszip;s.onload=res;s.onerror=()=>rej(new Error('Could not load the zip reader'));document.head.appendChild(s)});return window.JSZip}
+ async function ingest(files){const items=[];
+  for(const f of files){if(/\.zip$/i.test(f.name)){try{const Z=await loadZip();const z=await Z.loadAsync(f);for(const[n,e]of Object.entries(z.files)){if(e.dir||/(^|\/)(__MACOSX|\.)/.test(n))continue;if(/\.(json|java|py|cpp|cc|cxx|rb|lisp|lsp|cl)$/i.test(n))items.push({name:n.split('/').pop(),text:await e.async('string')})}}catch(x){toast('Could not open '+f.name+': '+x.message)}}
+   else items.push({name:f.name,text:await f.text()})}
+  if(!items.length){toast('No submission files found.');return}
+  const all=asg();let k=0;
+  for(const it of items){k++;$('#gstat').textContent=`Grading ${k} of ${items.length}: ${it.name}…`;const row={file:it.name,name:'',sid:'',aid:'',code:'',lang:'',sub:null,seal:'none',note:''};
+   if(/\.json$/i.test(it.name)){try{const j=JSON.parse(it.text);if(j.format!=='cs-autograder-submission')throw 0;const{seal,...rest}=j;row.sub=j;row.name=j.student?.name||'';row.sid=j.student?.id||'';row.aid=j.assignment?.id||'';row.code=j.code||'';row.lang=j.assignment?.lang||'';
+     row.seal=seal&&(await sha(JSON.stringify(rest)+SALT))===seal?'valid':'modified'}catch(x){row.note='Not a submission file';gradeState.rows.push(row);continue}}
+   else{const ext=(it.name.split('.').pop()||'').toLowerCase();const a=all.find(x=>x.id===gradeState.rawAs);row.aid=a?a.id:'';row.lang=EXT2LANG[ext]||'';row.code=it.text;row.seal='none';
+    const m=/^([a-z]+)_(?:late_)?(\d+)_/i.exec(it.name);row.name=m?m[1]:it.name.replace(/\.[^.]+$/,'');row.sid=m?m[2]:'';row.note='Plain file — no writing record'}
+   const a=all.find(x=>x.id===row.aid);
+   if(!a){row.note=`Assignment “${row.aid}” is not loaded on this page`;gradeState.rows=gradeState.rows.filter(r=>!(r.file===row.file&&r.sid===row.sid));gradeState.rows.push(row);continue}
+   if(row.lang&&row.lang!==a.lang){row.note=`Written in ${LANGS[row.lang]?.name||row.lang}, but the assignment is ${LANGS[a.lang].name}`}
+   row.title=a.title;row.g=await grade(a,row.code,{onStatus:m=>{if(m)$('#gstat').textContent=m}});
+   if(row.sub){row.m=metrics(row.sub.events||[],row.sub.snapshots||[],row.code);row.testsChanged=row.sub.assignment?.tests&&row.sub.assignment.tests!==(await sha(testsKey(a)));
+    if(row.sub.assignment?.due){}if(a.due){}}
+   gradeState.rows=gradeState.rows.filter(r=>!(r.file===row.file&&r.sid===row.sid&&r.aid===row.aid));gradeState.rows.push(row)}
+  // similarity within each assignment
+  const by=new Map();for(const r of gradeState.rows)if(r.g){if(!by.has(r.aid))by.set(r.aid,[]);by.get(r.aid).push(r)}
+  for(const rs of by.values()){const G=rs.map(r=>grams(tokens(r.code,r.lang||'java')));rs.forEach(r=>{r.simTo='';r.sim=0});
+   for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const s=sim(G[i],G[j]);if(s>rs[i].sim){rs[i].sim=s;rs[i].simTo=rs[j].name||rs[j].sid}if(s>rs[j].sim){rs[j].sim=s;rs[j].simTo=rs[i].name||rs[i].sid}}}
+  $('#gstat').textContent=`Graded ${items.length} file${items.length>1?'s':''}.`;drawTable()}
+ function val(r,k){switch(k){case'name':return(r.name||'').toLowerCase();case'sid':return r.sid;case'aid':return r.title||r.aid;case'score':return r.g?r.g.score/(r.g.max||1):-1;case'risk':return r.m?{high:3,med:2,low:1}[r.m.risk]:0;case'paste':return r.m?r.m.pastedExternal:-1;case'sim':return r.sim||0;case'time':return r.m?r.m.activeMs:-1;default:return''}}
+ function drawTable(){const R=[...gradeState.rows].sort((a,b)=>{const x=val(a,gradeState.sort),y=val(b,gradeState.sort);return(x>y?1:x<y?-1:0)*gradeState.dir});
+  const H=[['name','Student'],['aid','Assignment'],['score','Score'],['risk','Writing record'],['paste','Pasted'],['time','Active time'],['sim','Most similar']];
+  $('#gtable').innerHTML=R.length?`<div class="ctrls"><button class="pri sm" id="csv">Download grades (CSV)</button><button class="sm" id="csvc">Copy CSV</button><button class="sm danger" id="clr">Clear the list</button><span class="small">${R.length} submissions · click a row for details</span></div>
+   <div class="scroll"><table class="gb stack"><thead><tr>${H.map(([k,n])=>`<th class="${['score','paste','time','sim'].includes(k)?'n':''}"><button data-s="${k}">${n}${gradeState.sort===k?(gradeState.dir>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead><tbody>
+   ${R.map(r=>{const i=gradeState.rows.indexOf(r);return`<tr data-r="${i}" class="${i===gradeState.sel?'sel':''}" tabindex="0"><td><b>${esc(r.name||'—')}</b><br><span class="small">${esc(r.sid)} · ${esc(r.file)}</span></td><td>${r.lang?chip(r.lang):''} ${esc(r.title||r.aid||'')}${r.note?`<br><span class="small">${esc(r.note)}</span>`:''}</td>
+    <td class="n">${r.g?`<b>${r.g.score}/${r.g.max}</b><br><span class="small">${r.g.tests.filter(t=>t.pass).length}/${r.g.tests.length} tests</span>`:'—'}</td>
+    <td>${r.m?`<b class="r-${r.m.risk}">● ${{low:'Low',med:'Review',high:'High'}[r.m.risk]}</b>${r.seal!=='valid'?'<br><span class="tag bad">file edited</span>':''}${r.testsChanged?'<br><span class="small">tests changed since</span>':''}`:'<span class="small">no record</span>'}</td>
+    <td class="n">${r.m?`${r.m.pastedExternal}<br><span class="small">${r.m.pastesExternal} paste${r.m.pastesExternal===1?'':'s'}</span>`:'—'}</td><td class="n">${r.m?mins(r.m.activeMs):'—'}</td>
+    <td class="n">${r.sim?`<span class="${r.sim>=0.8?'r-high':r.sim>=0.6?'r-med':''}">${Math.round(r.sim*100)}%</span><br><span class="small">${esc(r.simTo)}</span>`:'—'}</td></tr>`}).join('')}</tbody></table></div>`:'';
+  if(!R.length)return;
+  $$('#gtable [data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;if(gradeState.sort===k)gradeState.dir*=-1;else{gradeState.sort=k;gradeState.dir=k==='name'||k==='aid'?1:-1}drawTable()});
+  $$('#gtable tbody tr').forEach(tr=>{const go=()=>{gradeState.sel=+tr.dataset.r;drawTable();detail(gradeState.rows[gradeState.sel]);$('#gdetail').scrollIntoView({behavior:'smooth',block:'start'})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
+  const csv=()=>{const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const head=['Name','Student ID','Assignment','Score','Max','Percent','Tests passed','Writing record','Reasons','Typed chars','Pasted chars (outside)','Largest paste','Unexplained chars','Times left page','Active minutes','Most similar to','Similarity %','File check','Submitted at','File','Note'];
+   return[head,...gradeState.rows.map(r=>[r.name,r.sid,r.title||r.aid,r.g?.score??'',r.g?.max??'',r.g&&r.g.max?Math.round(100*r.g.score/r.g.max):'',r.g?`${r.g.tests.filter(t=>t.pass).length}/${r.g.tests.length}`:'',r.m?{low:'Low',med:'Review',high:'High'}[r.m.risk]:'none',r.m?r.m.reasons.join('; '):'',r.m?.typed??'',r.m?.pastedExternal??'',r.m?.largestPaste??'',r.m?.unexplained??'',r.m?.awayCount??'',r.m?(r.m.activeMs/60000).toFixed(1):'',r.simTo||'',r.sim?Math.round(r.sim*100):'',r.seal==='valid'?'unchanged':r.seal==='modified'?'EDITED':'n/a',r.sub?.submittedAt||'',r.file,r.note])].map(x=>x.map(q).join(',')).join('\n')};
+  $('#csv').onclick=()=>{if(!download('grades.csv',csv(),'text/csv'))copyText(csv())};$('#csvc').onclick=()=>copyText(csv());
+  $('#clr').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to clear';return}gradeState.rows=[];gradeState.sel=-1;$('#gdetail').innerHTML='';drawTable()}}
+ function detail(r){const d=$('#gdetail');if(!r){d.innerHTML='';return}
+  const ev=(r.sub?.events||[]).filter(e=>['paste','drop','bulk','away','pasteBlocked','reset','submit','start'].includes(e[0])&&!(e[0]==='away'&&e[2].ms<15000));
+  const S=r.sub?.snapshots||[];
+  d.innerHTML=`<div class="sheet" style="margin-top:24px"><h2>${esc(r.name||r.file)} <span class="small" style="font-weight:600">· ${esc(r.sid)} · ${esc(r.title||r.aid)}</span></h2>
+   ${r.seal==='modified'?'<div class="notice" style="border-color:var(--bad)"><b>This file was edited after it was made.</b> Its contents no longer match the seal written when the student downloaded it, so the code or the writing record may have been changed by hand.</div>':''}
+   <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+   <div>${r.m?integrityHTML(r.m,false):'<p class="small">No writing record — this was a plain source file.</p>'}
+    ${r.m?`<h3>Notable moments</h3><ul class="ev">${ev.map(e=>{const[t,ts,x]=e;const lab={paste:x.internal?'Pasted from own code':'Pasted from outside',drop:'Dropped text in',bulk:'Text appeared ('+esc(x.how||'')+')',away:'Left the page',pasteBlocked:'Paste blocked',reset:'Reset to starter',submit:'Made submission file',start:'Opened the assignment'}[t];return`<li><time>${fmtDate(ts)}</time><b>${lab}</b><span class="small">${t==='away'?mins(x.ms):x.n!=null?x.n+' characters':''}${t==='submit'?` · self-check ${x.score}/${x.max}`:''}</span>${x.text?`<pre>${esc(x.text)}</pre>`:''}</li>`}).join('')||'<li class="small">Nothing unusual.</li>'}</ul>`:''}
+   </div>
+   <div><h3 style="margin-top:0">Tests</h3><ul class="tests">${r.g?r.g.tests.map(t=>`<li><div class="th"><span class="mark ${t.pass?'ok':'bad'}">${t.pass?'✓':'✗'}</span><b>${esc(t.name)}</b><span class="small">${t.points}/${t.max}${t.hidden?' · hidden':''}</span></div>${t.pass?'':`${t.stderr?`<div class="console"><span class="e">${esc(t.stderr)}</span></div>`:''}${diffPre(t.expected,t.stdout)}`}</li>`).join(''):''}</ul></div></div>
+   ${S.length>1?`<h3>Replay how the code was written</h3><input type="range" id="rp" min="0" max="${S.length-1}" value="${S.length-1}" style="width:100%" aria-label="Replay"><div class="status" id="rpl"></div><div id="rpc"></div>`:`<h3>Code</h3>${codeBlock(r.code,r.lang)}`}</div>`;
+  if(S.length>1){const draw=()=>{const k=+$('#rp').value;const prev=k?S[k-1][1].split('\n'):[];const pv=new Set(prev);const lines=S[k][1].split('\n');const add=new Set(lines.map((l,i)=>!pv.has(l)&&l.trim()?i:-1).filter(i=>i>=0));
+    $('#rpl').textContent=`Snapshot ${k+1} of ${S.length} · ${fmtDate(S[k][0])} · ${S[k][1].length} characters · highlighted lines are new since the previous snapshot`;$('#rpc').innerHTML=codeBlock(S[k][1],r.lang,k?add:null)};$('#rp').oninput=draw;draw()}}
+ if(gradeState.rows.length){drawTable();if(gradeState.sel>=0)detail(gradeState.rows[gradeState.sel])}}
+
+/* ---------- router ---------- */
+let cleanup=null;
+function route(){if(cleanup){cleanup();cleanup=null}const h=location.hash.slice(1);
+ $('#tS').classList.toggle('on',!(h==='instructor'||h==='grade'));$('#tI').classList.toggle('on',h==='instructor'||h==='grade');
+ document.documentElement.style.setProperty('--c','var(--ink)');
+ if(h==='instructor')instructor('a');else if(h==='grade')instructor('g');
+ else if(h.startsWith('a-')){const a=findAssignment(h.slice(2));if(a)cleanup=studentAssignment(a);else{$('#main').innerHTML='<section class="band"><div class="wrap"><h1>Assignment not found</h1><p class="lede">It may have been removed. <a href="#">See all assignments</a>.</p></div></section>'}}
+ else studentHome();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+loadSite().then(route);
+}
+</script>
+</body>
+</html>

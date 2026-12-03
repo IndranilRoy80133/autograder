@@ -1,0 +1,73 @@
+=== java-digit-sum (java) ===
+import java.util.Scanner;
+
+public class Main {
+  public static void main(String[] args) {
+    Scanner input = new Scanner(System.in);
+    int n = input.nextInt();
+    int sum = 0;
+    while (n > 0) {
+      sum += n % 10;
+      n /= 10;
+    }
+    System.out.println("Sum of digits: " + sum);
+  }
+}
+
+=== python-word-stats (python) ===
+line = input()
+words = line.split()
+longest = ''
+for w in words:
+    if len(w) > len(longest):
+        longest = w
+print("Words:", len(words))
+print("Longest:", longest)
+
+
+=== cpp-grade-average (cpp) ===
+#include <iostream>
+#include <iomanip>
+using namespace std;
+
+int main() {
+  int n;
+  cin >> n;
+  double total = 0;
+  for (int i = 0; i < n; i++) {
+    int s;
+    cin >> s;
+    total += s;
+  }
+  double avg = total / n;
+  char letter = avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F';
+  cout << fixed << setprecision(2) << "Average: " << avg << endl;
+  cout << "Letter: " << letter << endl;
+  return 0;
+}
+
+=== ruby-fizzbuzz (ruby) ===
+n = gets.to_i
+(1..n).each do |i|
+  if i % 15 == 0
+    puts "FizzBuzz"
+  elsif i % 3 == 0
+    puts "Fizz"
+  elsif i % 5 == 0
+    puts "Buzz"
+  else
+    puts i
+  end
+end
+
+
+=== lisp-list-stats (lisp) ===
+(defun my-sum (lst)
+  (if (null lst)
+      0
+      (+ (car lst) (my-sum (cdr lst)))))
+
+(let ((lst (read)))
+  (format t "Sum: ~a~%" (my-sum lst))
+  (format t "Max: ~a~%" (reduce #'max lst))
+  (format t "Reversed: ~a~%" (reverse lst)))

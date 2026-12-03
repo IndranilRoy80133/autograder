@@ -1,0 +1,169 @@
+{
+ "course": "CS — Programming Assignments",
+ "assignments": [
+  {
+   "id": "java-digit-sum",
+   "title": "Sum of digits",
+   "lang": "java",
+   "due": "",
+   "paste": "warn",
+   "timeout": 5000,
+   "instructions": "Write a program that reads one non-negative integer from the keyboard and prints the sum of its digits.\n\nPrint exactly one line in this form:\n\n    Sum of digits: 10\n\nUse a loop with % and / — do not convert the number to a String.",
+   "starter": "import java.util.Scanner;\n\npublic class Main {\n  public static void main(String[] args) {\n    Scanner input = new Scanner(System.in);\n    int n = input.nextInt();\n    // Your code here\n  }\n}",
+   "tests": [
+    {
+     "name": "Four digits",
+     "input": "1234",
+     "expected": "Sum of digits: 10",
+     "points": 3,
+     "mode": "trim",
+     "hidden": false
+    },
+    {
+     "name": "Zero",
+     "input": "0",
+     "expected": "Sum of digits: 0",
+     "points": 3,
+     "mode": "trim",
+     "hidden": false
+    },
+    {
+     "name": "Large number",
+     "input": "2147483647",
+     "expected": "Sum of digits: 46",
+     "points": 4,
+     "mode": "trim",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "id": "python-word-stats",
+   "title": "Word statistics",
+   "lang": "python",
+   "due": "",
+   "paste": "warn",
+   "timeout": 5000,
+   "instructions": "Read one line of text. Print the number of words, then the longest word. If two words tie for longest, print the one that appears first.\n\nExample — for the input  the quick brown fox  print:\n\n    Words: 4\n    Longest: quick",
+   "starter": "line = input()\n# Your code here\n",
+   "tests": [
+    {
+     "name": "Example",
+     "input": "the quick brown fox",
+     "expected": "Words: 4\nLongest: quick",
+     "points": 4,
+     "mode": "trim",
+     "hidden": false
+    },
+    {
+     "name": "Extra spaces",
+     "input": "  data   mining  ",
+     "expected": "Words: 2\nLongest: mining",
+     "points": 3,
+     "mode": "trim",
+     "hidden": false
+    },
+    {
+     "name": "Tie goes to the first",
+     "input": "cat dog emu",
+     "expected": "Words: 3\nLongest: cat",
+     "points": 3,
+     "mode": "trim",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "id": "cpp-grade-average",
+   "title": "Grade average",
+   "lang": "cpp",
+   "due": "",
+   "paste": "warn",
+   "timeout": 5000,
+   "instructions": "Read a count n, then n integer scores. Print the average with exactly two decimal places and the letter grade for that average (A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, otherwise F).\n\nExample — for the input  3  90 85 85  print:\n\n    Average: 86.67\n    Letter: B",
+   "starter": "#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nint main() {\n  int n;\n  cin >> n;\n  // Your code here\n  return 0;\n}",
+   "tests": [
+    {
+     "name": "Example",
+     "input": "3\n90 85 85",
+     "expected": "Average: 86.67\nLetter: B",
+     "points": 4,
+     "mode": "trim",
+     "hidden": false
+    },
+    {
+     "name": "Perfect scores",
+     "input": "2\n100 100",
+     "expected": "Average: 100.00\nLetter: A",
+     "points": 3,
+     "mode": "trim",
+     "hidden": false
+    },
+    {
+     "name": "Failing average",
+     "input": "4\n50 60 40 55",
+     "expected": "Average: 51.25\nLetter: F",
+     "points": 3,
+     "mode": "trim",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "id": "ruby-fizzbuzz",
+   "title": "FizzBuzz",
+   "lang": "ruby",
+   "due": "",
+   "paste": "warn",
+   "timeout": 5000,
+   "instructions": "Read a number n. For each number from 1 to n print the number — but print Fizz for multiples of 3, Buzz for multiples of 5, and FizzBuzz for multiples of both.",
+   "starter": "n = gets.to_i\n# Your code here\n",
+   "tests": [
+    {
+     "name": "Up to 5",
+     "input": "5",
+     "expected": "1\n2\nFizz\n4\nBuzz",
+     "points": 4,
+     "mode": "trim",
+     "hidden": false
+    },
+    {
+     "name": "Up to 15",
+     "input": "15",
+     "expected": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz",
+     "points": 6,
+     "mode": "trim",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "id": "lisp-list-stats",
+   "title": "List statistics",
+   "lang": "lisp",
+   "due": "",
+   "paste": "warn",
+   "timeout": 5000,
+   "instructions": "The input is one Lisp list of integers, for example  (3 1 4 1 5) . Read it with (read) and print three lines:\n\n    Sum: 14\n    Max: 5\n    Reversed: (5 1 4 1 3)\n\nWrite your own recursive function for the sum; you may use built-ins for the rest.",
+   "starter": "(defun my-sum (lst)\n  ;; Your code here\n  )\n\n(let ((lst (read)))\n  ;; Print the three lines here\n  )",
+   "tests": [
+    {
+     "name": "Example",
+     "input": "(3 1 4 1 5)",
+     "expected": "Sum: 14\nMax: 5\nReversed: (5 1 4 1 3)",
+     "points": 5,
+     "mode": "trim",
+     "hidden": false
+    },
+    {
+     "name": "Negative numbers",
+     "input": "(-2 -7 -1)",
+     "expected": "Sum: -10\nMax: -1\nReversed: (-1 -7 -2)",
+     "points": 5,
+     "mode": "trim",
+     "hidden": true
+    }
+   ]
+  }
+ ]
+}
