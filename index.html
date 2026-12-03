@@ -51,7 +51,7 @@ textarea{width:100%;font-weight:400;font-family:ui-monospace,Menlo,Consolas,mono
 .chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;color:#fff;background:var(--lc,#444)}
 .tag{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:700;font-size:13px;border:2px solid var(--rule)}
 .tag.ok{border-color:var(--ok);color:var(--ok)}.tag.bad{border-color:var(--bad);color:var(--bad)}.tag.warn{border-color:var(--warn);color:var(--warn)}
-.r-low{color:var(--ok)}.r-med{color:var(--warn)}.r-high{color:var(--bad)}
+.r-low,.lbl .r-low{color:var(--ok)}.r-med,.lbl .r-med{color:var(--warn)}.r-high,.lbl .r-high{color:var(--bad)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin-top:18px}
 .card{border:2px solid var(--rule);border-top:8px solid var(--lc);border-radius:12px;padding:14px 16px;text-decoration:none;display:flex;flex-direction:column;gap:6px;background:var(--card)}
 .card:hover{border-color:var(--lc)}
@@ -110,17 +110,25 @@ th button{all:unset;cursor:pointer;font-weight:800}th button:focus-visible{outli
 details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
 footer{border-top:6px solid var(--ink);padding:18px max(5vw,16px);color:var(--mute);font-size:14px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+.hdr{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}.who{display:flex;flex-direction:column;line-height:1.2;text-align:right}.who b{font-size:14px}
+.authf{display:flex;flex-direction:column;gap:12px;margin-top:14px}.authf label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}.authf input{width:100%}
+input[type=password],input[type=datetime-local]{min-height:44px;font-size:16px;border:2px solid var(--rule);border-radius:10px;background:var(--card);padding:6px 10px}
+@media(max-width:700px){.who{text-align:left}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script src="firebase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@12.13.0/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@12.13.0/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@12.13.0/firebase-firestore-compat.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="top">
  <a class="brand" href="#"><i aria-hidden="true"><b style="background:#e6261f"></b><b style="background:#0a5cff"></b><b style="background:#7a3cd6"></b><b style="background:#c0153a"></b><b style="background:#00a05a"></b></i>Code Autograder</a>
- <nav class="tabs" aria-label="Sections"><a href="#" id="tS">Assignments</a><a href="#instructor" id="tI">Instructor</a></nav>
+ <div id="hdr" class="hdr"></div>
 </header>
 <main id="main"></main>
-<footer><div class="wrap">Code runs in your browser — nothing is uploaded to a server. Python (Pyodide), Ruby (ruby.wasm) and C++ (Clang) are real language runtimes compiled to WebAssembly and downloaded once from a CDN. Java and Lisp use built-in teaching interpreters that cover introductory-course features. © 2026 Indranil Roy, Southeast Missouri State University. Code: MIT License.</div></footer>
+<footer><div class="wrap">Your code runs in your browser. Accounts, assignments and submissions are stored in the course’s Firebase project. Python (Pyodide), Ruby (ruby.wasm) and C++ (Clang) are real language runtimes compiled to WebAssembly and downloaded once from a CDN. Java and Lisp use built-in teaching interpreters that cover introductory-course features. © 2026 Indranil Roy, Southeast Missouri State University. Code: MIT License.</div></footer>
 <script type="text/plain" id="src-j">/*J-START*/
 const J=(()=>{
 const PRIM=new Set(['int','double','boolean','char','long','float','byte','short']);
@@ -1334,23 +1342,13 @@ async function grade(a,code,opt={}){const tests=a.tests||[];
  const out=tests.map((t,i)=>{const r=res[i];const pass=r.status==='ok'&&same(t.mode,t.expected,r.stdout);return{name:t.name,hidden:!!t.hidden,pass,points:pass?(+t.points||0):0,max:+t.points||0,stdout:r.stdout,stderr:r.stderr,status:r.status,ms:r.ms,expected:t.expected,input:t.input,mode:t.mode}});
  return{tests:out,score:out.reduce((s,t)=>s+t.points,0),max:out.reduce((s,t)=>s+t.max,0)}}
 
-/* ---------- assignments ---------- */
-let SITE={course:'',assignments:[]},SITE_OK=false;
-async function loadSite(){try{const r=await fetch('assignments.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.assignments)){SITE=j;SITE_OK=true}}}catch(e){}}
-const WSK='ag-instructor-v1';
-function ws(){let w=LS.get(WSK,null);if(!w){const src=SITE_OK&&SITE.assignments.length?SITE.assignments:SAMPLES;w={course:SITE.course||'',assignments:src.map(a=>({...a,ref:a.ref||'',tests:(a.tests||[]).map(t=>({...t}))}))};LS.set(WSK,w)}return w}
-const opened=()=>LS.get('ag-opened-v1',[]);
-function studentList(){const m=new Map();for(const a of SITE.assignments)m.set(a.id,{...a,src:'site'});for(const a of opened())if(!m.has(a.id))m.set(a.id,{...a,src:'file'});return[...m.values()]}
-function findAssignment(id){return studentList().find(a=>a.id===id)||(LS.get(WSK,null)?.assignments||[]).map(a=>({...a,src:'draft'})).find(a=>a.id===id)}
-const publicCopy=a=>{const{ref,src,...rest}=a;return rest};
-
 /* ---------- integrity tracker ---------- */
-function tracker(ta,key,starter,policy){
- const st=LS.get(key,null)||{code:starter,events:[['start',Date.now(),{len:starter.length}]],snaps:[[Date.now(),starter]],copied:[]};
+function tracker(ta,key,starter,policy,init,onSave){
+ const st=init||LS.get(key,null)||{code:starter,events:[['start',Date.now(),{len:starter.length}]],snaps:[[Date.now(),starter]],copied:[]};st.copied=st.copied||[];
  ta.value=st.code;let last=st.code,pend=null,lastSnap=st.snaps.length?st.snaps[st.snaps.length-1][0]:0,awayAt=0,saveT;
  const now=()=>Date.now();
  const log=(type,data)=>{st.events.push([type,now(),data||{}]);if(st.events.length>6000){/* compact oldest typing */st.events=st.events.filter((e,i)=>i>st.events.length-5000||e[0]!=='type')}};
- const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{st.code=ta.value;if(!LS.set(key,st)){st.snaps=st.snaps.filter((s,i)=>i%2===0||i===st.snaps.length-1);LS.set(key,st)}},400)};
+ const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{st.code=ta.value;st.updated=Date.now();if(onSave)onSave(st);if(!LS.set(key,st)){st.snaps=st.snaps.filter((s,i)=>i%2===0||i===st.snaps.length-1);LS.set(key,st)}},400)};
  const snap=force=>{const t=now();if(force||t-lastSnap>20000){st.snaps.push([t,ta.value]);lastSnap=t;if(st.snaps.length>300)st.snaps=st.snaps.filter((s,i)=>i===0||i%2===1||i>=st.snaps.length-50)}};
  const addTyped=n=>{const e=st.events[st.events.length-1];const t=now();if(e&&e[0]==='type'&&t-e[1]<4000){e[2].n+=n;e[2].t2=t}else log('type',{n,t2:t})};
  const addDel=n=>{const e=st.events[st.events.length-1];const t=now();if(e&&e[0]==='del'&&t-e[1]<4000)e[2].n+=n;else log('del',{n})};
@@ -1385,7 +1383,7 @@ function tracker(ta,key,starter,policy){
  return{st,log:(t,d)=>{log(t,d);save()},
   set:(code,why)=>{internalEdit=false;ta.value=code;last=code;log(why||'reset',{len:code.length});snap(true);save()},
   internal:()=>{internalEdit=true},
-  flush:()=>{st.code=ta.value;snap(true);LS.set(key,st)},
+  flush:()=>{st.code=ta.value;st.updated=Date.now();snap(true);LS.set(key,st)},
   detach:()=>{document.removeEventListener('visibilitychange',onVis);window.removeEventListener('blur',away);window.removeEventListener('focus',back);clearInterval(iv)}}}
 function metrics(events,snaps,finalCode){
  let burst=0,typed=0,del=0,pExt=0,pExtN=0,pInt=0,largest=0,bulk=0,bulkN=0,drops=0,awayN=0,awayMs=0,blocked=0,runs=0,tests=0;
@@ -1429,146 +1427,293 @@ function editorKeys(ta,tr,onRun){const ind=lang=>'  ';
 function mdLite(t){const blocks=String(t||'').replace(/\r/g,'').split(/\n{2,}/);return blocks.map(b=>{if(/^( {4}|\t)/.test(b))return`<pre>${esc(b.replace(/^( {4}|\t)/gm,''))}</pre>`;if(/^[-*] /.test(b))return`<ul>${b.split('\n').map(l=>`<li>${inl(l.replace(/^[-*] /,''))}</li>`).join('')}</ul>`;return`<p>${inl(b).replace(/\n/g,'<br>')}</p>`}).join('')}
 const inl=s=>esc(s).replace(/`([^`]+)`/g,'<code class="mono">$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
 
+/* ---------- data layer: Firebase, or an in-memory demo for local testing ---------- */
+const CFG=window.AUTOGRADER_CONFIG||{};
+const DEMO=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]demo\b/.test(location.search);
+const DOMAIN=(CFG.emailDomain||'semo.edu').toLowerCase();
+const ADMINS=(CFG.adminEmails||[]).map(e=>e.toLowerCase());
+const configured=()=>DEMO||(!!(window.firebase&&CFG.firebase&&CFG.firebase.apiKey&&!/PASTE|YOUR/i.test(CFG.firebase.apiKey)));
+const toMs=v=>!v?0:typeof v==='number'?v:v.toMillis?v.toMillis():v.seconds?v.seconds*1000:0;
+const sid=(aid,uid)=>aid+'__'+uid;
+function splitAssignment(a){const vis=[],hid=[];(a.tests||[]).forEach(t=>(t.hidden?hid:vis).push(t));
+ const pub={id:a.id,title:a.title||'',lang:a.lang,instructions:a.instructions||'',starter:a.starter||'',paste:a.paste||'warn',timeout:+a.timeout||5000,
+  dueAt:a.dueAt||0,lockAt:a.lockAt||0,published:!!a.published,gradesReleased:!!a.gradesReleased,tests:vis.map(t=>({name:t.name||'',input:t.input||'',expected:t.expected||'',points:+t.points||0,mode:t.mode||'trim',hidden:false})),
+  hiddenCount:hid.length,hiddenPoints:hid.reduce((s,t)=>s+(+t.points||0),0),order:+a.order||0};
+ const sec={tests:(a.tests||[]).map(t=>({name:t.name||'',input:t.input||'',expected:t.expected||'',points:+t.points||0,mode:t.mode||'trim',hidden:!!t.hidden})),ref:a.ref||''};
+ return{pub,sec}}
+function firebaseDB(){
+ firebase.initializeApp(CFG.firebase);const auth=firebase.auth(),fs=firebase.firestore();try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
+ const TS=()=>firebase.firestore.FieldValue.serverTimestamp();const T=ms=>ms?firebase.firestore.Timestamp.fromMillis(ms):null;
+ const D=(c,id)=>fs.collection(c).doc(id);const data=s=>s.exists?{id:s.id,...s.data()}:null;const all=q=>q.get().then(r=>r.docs.map(d=>({id:d.id,...d.data()})));
+ const fixA=a=>a&&{...a,dueAt:toMs(a.dueAt),lockAt:toMs(a.lockAt)};
+ return{
+  onAuth:cb=>auth.onAuthStateChanged(cb),user:()=>auth.currentUser,
+  signUp:async(email,pw,name,studentId)=>{const c=await auth.createUserWithEmailAndPassword(email,pw);await c.user.updateProfile({displayName:name});await D('users',c.user.uid).set({email:c.user.email,name,studentId,createdAt:TS()});await c.user.sendEmailVerification();return c.user},
+  signIn:(e,p)=>auth.signInWithEmailAndPassword(e,p),signOut:()=>auth.signOut(),reset:e=>auth.sendPasswordResetEmail(e),resend:()=>auth.currentUser.sendEmailVerification(),
+  reload:async()=>{await auth.currentUser.reload();await auth.currentUser.getIdToken(true);return auth.currentUser},
+  changePassword:async(oldPw,newPw)=>{const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,oldPw));await u.updatePassword(newPw)},
+  profile:async uid=>{try{return data(await D('users',uid).get())}catch(e){return null}},
+  ensureProfile:async(u,name,studentId)=>{const p=await D('users',u.uid).get().catch(()=>null);if(!p||!p.exists)await D('users',u.uid).set({email:u.email,name:name||u.displayName||'',studentId:studentId||'',createdAt:TS()})},
+  updateProfile:(uid,p)=>D('users',uid).update(p),
+  isInstructor:async email=>{email=(email||'').toLowerCase();if(ADMINS.includes(email))return true;try{return(await D('instructors',email).get()).exists}catch(e){return false}},
+  listAssignments:async instructor=>(await all(instructor?fs.collection('assignments'):fs.collection('assignments').where('published','==',true))).map(fixA),
+  getAssignment:async id=>{try{return fixA(data(await D('assignments',id).get()))}catch(e){return null}},
+  getSecret:async id=>{try{return data(await D('secrets',id).get())}catch(e){return null}},
+  saveAssignment:async a=>{const{pub,sec}=splitAssignment(a);const b=fs.batch();b.set(D('assignments',a.id),{...pub,dueAt:T(pub.dueAt),lockAt:T(pub.lockAt),updatedAt:TS()});b.set(D('secrets',a.id),sec);await b.commit()},
+  setReleased:(id,v)=>D('assignments',id).update({gradesReleased:!!v}),
+  deleteAssignment:async id=>{const b=fs.batch();b.delete(D('assignments',id));b.delete(D('secrets',id));await b.commit()},
+  getDraft:async aid=>{try{const d=data(await D('drafts',sid(aid,auth.currentUser.uid)).get());return d?JSON.parse(d.state):null}catch(e){return null}},
+  saveDraft:(aid,st)=>D('drafts',sid(aid,auth.currentUser.uid)).set({uid:auth.currentUser.uid,assignmentId:aid,state:JSON.stringify(st),updatedAt:TS()}),
+  submit:async(aid,s)=>{const u=auth.currentUser;await D('submissions',sid(aid,u.uid)).set({...s,uid:u.uid,assignmentId:aid,email:u.email,submittedAt:TS(),attempts:firebase.firestore.FieldValue.increment(1)},{merge:true})},
+  mySubmission:async aid=>{try{return data(await D('submissions',sid(aid,auth.currentUser.uid)).get())}catch(e){return null}},
+  mySubmissions:async()=>{try{return await all(fs.collection('submissions').where('uid','==',auth.currentUser.uid))}catch(e){return[]}},
+  myGrade:async aid=>{try{return data(await D('grades',sid(aid,auth.currentUser.uid)).get())}catch(e){return null}},
+  listSubmissions:aid=>all(fs.collection('submissions').where('assignmentId','==',aid)),
+  listGrades:aid=>all(fs.collection('grades').where('assignmentId','==',aid)),
+  saveGrade:(id,g)=>D('grades',id).set({...g,gradedAt:TS()}),
+  listUsers:()=>all(fs.collection('users')),removeUser:uid=>D('users',uid).delete(),
+  listInstructors:async()=>(await all(fs.collection('instructors'))).map(d=>d.id),
+  addInstructor:e=>D('instructors',e.toLowerCase()).set({addedBy:auth.currentUser.email,addedAt:TS()}),removeInstructor:e=>D('instructors',e.toLowerCase()).delete()}}
+function demoDB(){
+ const K='ag-demo-db-v1';const S=LS.get(K,null)||{users:{},authUsers:{},col:{assignments:{},secrets:{},drafts:{},submissions:{},grades:{},instructors:{},users:{}},cur:null};
+ const save=()=>LS.set(K,S);let subs=[];const fire=()=>{const u=S.cur?S.authUsers[S.cur]:null;subs.forEach(cb=>cb(u?wrap(u):null))};
+ const wrap=u=>({uid:u.uid,email:u.email,emailVerified:u.verified,displayName:u.name});
+ const C=c=>S.col[c];const now=()=>Date.now();const err=(code,m)=>{const e=new Error(m);e.code=code;throw e};
+ window.__demo={verify:email=>{for(const u of Object.values(S.authUsers))if(u.email===email)u.verified=true;save()},reset:()=>{LS.del(K);location.reload()},S};
+ return{onAuth:cb=>{subs.push(cb);setTimeout(()=>cb(S.cur&&S.authUsers[S.cur]?wrap(S.authUsers[S.cur]):null),0)},user:()=>S.cur?wrap(S.authUsers[S.cur]):null,
+  signUp:async(email,pw,name,studentId)=>{email=email.toLowerCase();if(Object.values(S.authUsers).some(u=>u.email===email))err('auth/email-already-in-use','in use');if(pw.length<6)err('auth/weak-password','weak');const uid='u'+Math.random().toString(36).slice(2,10);S.authUsers[uid]={uid,email,pw,name,verified:false};C('users')[uid]={email,name,studentId,createdAt:now()};S.cur=uid;save();fire();return wrap(S.authUsers[uid])},
+  signIn:async(email,pw)=>{const u=Object.values(S.authUsers).find(u=>u.email===email.toLowerCase());if(!u||u.pw!==pw)err('auth/invalid-credential','bad');S.cur=u.uid;save();fire()},
+  signOut:async()=>{S.cur=null;save();fire()},reset:async()=>{},resend:async()=>{},reload:async()=>{fire();return wrap(S.authUsers[S.cur])},
+  changePassword:async(o,n)=>{const u=S.authUsers[S.cur];if(u.pw!==o)err('auth/invalid-credential','bad');u.pw=n;save()},
+  profile:async uid=>C('users')[uid]?{id:uid,...C('users')[uid]}:null,ensureProfile:async(u,name,s)=>{if(!C('users')[u.uid]){C('users')[u.uid]={email:u.email,name,studentId:s,createdAt:now()};save()}},
+  updateProfile:async(uid,p)=>{Object.assign(C('users')[uid],p);save()},
+  isInstructor:async email=>ADMINS.includes(email.toLowerCase())||!!C('instructors')[email.toLowerCase()],
+  listAssignments:async ins=>Object.entries(C('assignments')).map(([id,a])=>({id,...a})).filter(a=>ins||a.published),
+  getAssignment:async id=>C('assignments')[id]?{id,...C('assignments')[id]}:null,getSecret:async id=>C('secrets')[id]||null,
+  saveAssignment:async a=>{const{pub,sec}=splitAssignment(a);C('assignments')[a.id]={...pub,updatedAt:now()};C('secrets')[a.id]=sec;save()},
+  setReleased:async(id,v)=>{C('assignments')[id].gradesReleased=!!v;save()},deleteAssignment:async id=>{delete C('assignments')[id];delete C('secrets')[id];save()},
+  getDraft:async aid=>{const d=C('drafts')[sid(aid,S.cur)];return d?JSON.parse(d.state):null},saveDraft:async(aid,st)=>{C('drafts')[sid(aid,S.cur)]={uid:S.cur,assignmentId:aid,state:JSON.stringify(st),updatedAt:now()};save()},
+  submit:async(aid,s)=>{const id=sid(aid,S.cur);const a=C('assignments')[aid];if(a&&a.lockAt&&now()>a.lockAt)err('permission-denied','locked');const old=C('submissions')[id]||{};C('submissions')[id]={...old,...s,uid:S.cur,assignmentId:aid,email:S.authUsers[S.cur].email,submittedAt:now(),attempts:(old.attempts||0)+1};save()},
+  mySubmission:async aid=>{const d=C('submissions')[sid(aid,S.cur)];return d?{id:sid(aid,S.cur),...d}:null},
+  mySubmissions:async()=>Object.entries(C('submissions')).filter(([,s])=>s.uid===S.cur).map(([id,s])=>({id,...s})),
+  myGrade:async aid=>{const a=C('assignments')[aid];const g=C('grades')[sid(aid,S.cur)];return a&&a.gradesReleased&&g?g:null},
+  listSubmissions:async aid=>Object.entries(C('submissions')).filter(([,s])=>s.assignmentId===aid).map(([id,s])=>({id,...s})),
+  listGrades:async aid=>Object.entries(C('grades')).filter(([,s])=>s.assignmentId===aid).map(([id,s])=>({id,...s})),
+  saveGrade:async(id,g)=>{C('grades')[id]={...g,gradedAt:now()};save()},
+  listUsers:async()=>Object.entries(C('users')).map(([id,u])=>({id,...u})),removeUser:async uid=>{delete C('users')[uid];save()},
+  listInstructors:async()=>Object.keys(C('instructors')),addInstructor:async e=>{C('instructors')[e.toLowerCase()]={addedAt:now()};save()},removeInstructor:async e=>{delete C('instructors')[e.toLowerCase()];save()}}}
+const authMsg=e=>({'auth/email-already-in-use':'An account with that email already exists. Sign in instead, or reset your password.','auth/invalid-email':'That email address is not valid.','auth/weak-password':'Use a password of at least 8 characters.','auth/invalid-credential':'The email or password is not right.','auth/wrong-password':'The email or password is not right.','auth/user-not-found':'The email or password is not right.','auth/too-many-requests':'Too many attempts. Wait a few minutes, or reset your password.','auth/network-request-failed':'No connection. Check your internet connection and try again.','permission-denied':'You do not have permission to do that.'}[e&&e.code]||(e&&e.message)||'Something went wrong.');
+
+/* ---------- session ---------- */
+let ME=null;// {uid,email,name,studentId,role}
+function header(){const h=$('#hdr');if(!ME){h.innerHTML='';return}const ins=ME.role==='instructor';const cur=location.hash.slice(1)||'';
+ const T=ins?[['instructor','Assignments'],['grade','Grade'],['students','Students'],['people','Instructors']]:[['','My assignments'],['account','Account']];
+ const on=k=>k===cur||(k==='instructor'&&cur==='')||(k===''&&(cur===''||cur.startsWith('a-')))||(k==='instructor'&&cur.startsWith('a-')&&ins);
+ h.innerHTML=`<nav class="tabs" aria-label="Sections">${T.map(([k,n])=>`<a href="#${k}" class="${on(k)?'on':''}">${n}</a>`).join('')}</nav>
+  <span class="who"><b>${esc(ME.name||ME.email)}</b><span class="small">${ins?'Instructor':'Student'} · ${esc(ME.email)}</span></span><button class="sm" id="logout">Sign out</button>`;
+ $('#logout').onclick=async()=>{await DB.signOut()}}
+function shell(html){$('#main').innerHTML=html}
+
+/* ---------- sign in / sign up ---------- */
+function authPage(mode,msg){header();
+ const tab=(k,n)=>`<button class="${mode===k?'pri':''}" data-m="${k}">${n}</button>`;
+ shell(`<section class="band"><div class="wrap" style="max-width:560px">
+  <h1>${{in:'Sign in',up:'Create your account',reset:'Reset your password'}[mode]}</h1>
+  <p class="lede">${mode==='up'?`Students: use your <b>@${esc(DOMAIN)}</b> email. You will get an email to confirm it.`:mode==='reset'?'Enter your email and we will send you a link to choose a new password.':'Programming assignments for your course — write, test and submit your code here.'}</p>
+  <div class="ctrls" style="margin-top:18px">${tab('in','Sign in')}${tab('up','Create account')}</div>
+  ${msg?`<div class="notice" role="alert">${msg}</div>`:''}
+  <form id="af" class="authf" novalidate>
+   ${mode==='up'?`<label>Full name<input type="text" id="fn" autocomplete="name" required></label><label>Student ID<input type="text" id="fi" autocomplete="off" required></label>`:''}
+   <label>Email<input type="text" inputmode="email" id="fe" autocomplete="email" required placeholder="name@${esc(DOMAIN)}"></label>
+   ${mode!=='reset'?`<label>Password<input type="password" id="fp" autocomplete="${mode==='up'?'new-password':'current-password'}" required minlength="8"></label>`:''}
+   ${mode==='up'?'<label>Confirm password<input type="password" id="fp2" autocomplete="new-password" required></label>':''}
+   <div class="ctrls"><button class="pri" type="submit" id="fs">${{in:'Sign in',up:'Create account',reset:'Send reset link'}[mode]}</button>${mode==='in'?'<button type="button" class="sm" data-m="reset">Forgot password?</button>':mode==='reset'?'<button type="button" class="sm" data-m="in">Back to sign in</button>':''}</div>
+   <p class="small" id="ferr" role="alert"></p>
+  </form>
+  ${DEMO?'<p class="small">Demo mode: accounts live only in this browser. Use <span class="mono">__demo.verify(email)</span> in the console to confirm an email.</p>':''}
+ </div></section>`);
+ $$('[data-m]').forEach(b=>b.onclick=()=>authPage(b.dataset.m));
+ $('#af').onsubmit=async ev=>{ev.preventDefault();const E=s=>{$('#ferr').textContent=s};const email=$('#fe').value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return E('Enter a valid email address.');
+  $('#fs').disabled=true;
+  try{if(mode==='in'){await DB.signIn(email,$('#fp').value)}
+   else if(mode==='reset'){await DB.reset(email);authPage('in','If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.');return}
+   else{const name=$('#fn').value.trim(),s=$('#fi').value.trim(),p=$('#fp').value;
+    if(!name)return E('Enter your full name.');if(!s&&!ADMINS.includes(email))return E('Enter your student ID. (Instructors: type “staff”.)');
+    if(!email.endsWith('@'+DOMAIN)&&!ADMINS.includes(email)&&!(await DB.isInstructor(email).catch(()=>false)))return E(`Use your @${DOMAIN} email address.`);
+    if(p.length<8)return E('Use a password of at least 8 characters.');if(p!==$('#fp2').value)return E('The two passwords do not match.');
+    await DB.signUp(email,p,name,s)}}
+  catch(e){E(authMsg(e))}finally{const b=$('#fs');if(b)b.disabled=false}};
+ $('#fe').focus()}
+function verifyPage(u){header();shell(`<section class="band"><div class="wrap" style="max-width:600px"><h1>Confirm your email</h1>
+ <p class="lede">We sent a link to <b>${esc(u.email)}</b>. Open it, then come back and press the button below. Check your spam or junk folder if it has not arrived in a few minutes.</p>
+ <div class="ctrls" style="margin-top:18px"><button class="pri" id="vd">I have confirmed my email</button><button id="vr">Send the email again</button><button class="sm" id="vo">Sign out</button></div><p class="small" id="vm" role="status"></p></div></section>`);
+ $('#vd').onclick=async()=>{const x=await DB.reload();if(x&&x.emailVerified)boot(x);else $('#vm').textContent='Not confirmed yet. Open the link in the email first.'};
+ $('#vr').onclick=async()=>{try{await DB.resend();$('#vm').textContent='Sent. It can take a minute or two.'}catch(e){$('#vm').textContent=authMsg(e)}};$('#vo').onclick=()=>DB.signOut()}
+function blockedPage(u){header();shell(`<section class="band"><div class="wrap" style="max-width:600px"><h1>This account cannot be used</h1><p class="lede">Student accounts must use an <b>@${esc(DOMAIN)}</b> email address. You are signed in as ${esc(u.email)}. Sign out and create an account with your university email.</p><div class="ctrls"><button class="pri" id="bo">Sign out</button></div></div></section>`);$('#bo').onclick=()=>DB.signOut()}
+function setupPage(){shell(`<section class="band"><div class="wrap" style="max-width:760px"><h1>Almost ready</h1>
+ <p class="lede">This site needs its Firebase project details before anyone can sign in. Open <span class="mono">firebase-config.js</span> in the GitHub repository and paste in your project’s settings, following the steps in the README.</p>
+ ${window.firebase?'':'<div class="notice">The Firebase library did not load. Check your internet connection, or a browser extension that blocks scripts.</div>'}</div></section>`)}
+async function boot(u){
+ if(!u){ME=null;authPage('in');return}
+ if(!u.emailVerified){ME=null;verifyPage(u);return}
+ const ins=await DB.isInstructor(u.email);
+ if(!ins&&!u.email.toLowerCase().endsWith('@'+DOMAIN)){ME=null;blockedPage(u);return}
+ let p=await DB.profile(u.uid);if(!p){await DB.ensureProfile(u,u.displayName||'','');p=await DB.profile(u.uid)}
+ ME={uid:u.uid,email:u.email,name:(p&&p.name)||u.displayName||'',studentId:(p&&p.studentId)||'',role:ins?'instructor':'student'};
+ route()}
+
 /* ---------- student: list ---------- */
-const me=()=>LS.get('ag-student-v1',{name:'',id:''});
-function studentHome(){
- const list=studentList();const w=LS.get(WSK,null);const drafts=w?w.assignments.filter(a=>!list.some(b=>b.id===a.id)):[];
- const card=(a,tag)=>{const s=LS.get('ag-ws-'+a.id,null);const best=LS.get('ag-best-'+a.id,null);return`<a class="card" href="#a-${esc(a.id)}" style="--lc:${LC(a.lang)}"><span>${chip(a.lang)} ${tag||''}</span><b>${esc(a.title)}</b><span class="small">${(a.tests||[]).length} tests · ${(a.tests||[]).reduce((s,t)=>s+(+t.points||0),0)} points${a.due?' · due '+esc(a.due):''}</span><span class="small">${best?`Best test score: ${best.score}/${best.max}`:s?'In progress':'Not started'}</span></a>`};
- $('#main').innerHTML=`<section class="band"><div class="wrap">
-  <h1>${esc(SITE.course||'Your assignments')}</h1>
-  <p class="lede">Pick an assignment, write your code in the editor, and run the tests as often as you like. When you are done, download your submission file and upload it to Canvas.</p>
-  <div class="notice"><b>What this page records.</b> The editor keeps a record of how your code is written — characters typed, anything pasted from outside the editor, and when you leave the page. That record is saved in your submission so your instructor can see your work develop. Nothing is sent anywhere until you upload the file yourself.</div>
-  ${list.length?`<div class="cards">${list.map(a=>card(a,a.src==='file'?'<span class="tag">opened from a file</span>':'')).join('')}</div>`:`<p class="small" style="margin-top:18px">${SITE_OK?'No assignments have been posted yet.':'No assignment list was found next to this page.'} If your instructor gave you an assignment file, open it below.</p>`}
-  <div class="ctrls" style="margin-top:22px"><label><span>Open an assignment file</span><input type="file" id="af" accept=".json,application/json"></label></div>
-  ${drafts.length?`<h2 style="margin-top:28px">Instructor drafts in this browser</h2><p class="small" style="margin-top:-4px">Only you can see these — they come from the Instructor page. Use them to try an assignment the way a student will.</p><div class="cards">${drafts.map(a=>card(a,'<span class="tag">draft</span>')).join('')}</div>`:''}
- </div></section>`;
- $('#af').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j.assignments)?j.assignments:(j.tests?[j]:[]);if(!arr.length)throw 0;const o=opened().filter(a=>!arr.some(b=>b.id===a.id));LS.set('ag-opened-v1',o.concat(arr.map(publicCopy)));toast(`Opened ${arr.length} assignment${arr.length>1?'s':''}.`);studentHome()}catch(x){toast('That file is not an assignment file.')}}}
+const due=a=>a.dueAt?new Date(a.dueAt).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const locked=a=>a.lockAt&&Date.now()>a.lockAt;
+async function studentHome(){header();shell('<section class="band"><div class="wrap"><p class="small">Loading your assignments…</p></div></section>');
+ const[list,mine]=await Promise.all([DB.listAssignments(false),DB.mySubmissions()]);const by=new Map(mine.map(s=>[s.assignmentId,s]));
+ list.sort((a,b)=>(a.dueAt||9e15)-(b.dueAt||9e15)||(a.title>b.title?1:-1));
+ const card=a=>{const s=by.get(a.id);const pts=(a.tests||[]).reduce((x,t)=>x+(+t.points||0),0)+(a.hiddenPoints||0);const late=a.dueAt&&Date.now()>a.dueAt;
+  return`<a class="card" href="#a-${esc(a.id)}" style="--lc:${LC(a.lang)}"><span>${chip(a.lang)} ${a.gradesReleased?'<span class="tag ok">graded</span>':''}</span><b>${esc(a.title)}</b>
+  <span class="small">${pts} points${a.dueAt?` · due ${esc(due(a))}`:''}</span>
+  <span class="small">${s?`<span style="color:var(--ok)">✓ Submitted ${esc(fmtDate(toMs(s.submittedAt)))}</span>`:locked(a)?'Closed':late?'<span class="r-high">Past due</span>':LS.get('ag-ws-'+ME.uid+'-'+a.id,null)?'In progress':'Not started'}</span></a>`};
+ shell(`<section class="band"><div class="wrap">
+  <h1>Hi${ME.name?', '+esc(ME.name.split(' ')[0]):''}</h1>
+  <p class="lede">${esc(CFG.courseName||'Your programming assignments')}. Open one, write your code, run the tests as often as you like, then press Submit — your instructor receives it right away.</p>
+  <div class="notice"><b>What this site records.</b> While you write, the editor keeps a record of how your code is written — characters typed, anything pasted from outside the editor, and when you leave the page. It is saved with your submission so your instructor can see your work develop.</div>
+  ${list.length?`<div class="cards">${list.map(card).join('')}</div>`:'<p class="small" style="margin-top:18px">No assignments have been posted yet.</p>'}
+ </div></section>`)}
+function accountPage(){header();shell(`<section class="band"><div class="wrap" style="max-width:600px"><h1>Your account</h1>
+ <form id="pf" class="authf"><label>Full name<input type="text" id="pn" value="${esc(ME.name)}"></label>${ME.role==='student'?`<label>Student ID<input type="text" id="pi" value="${esc(ME.studentId)}"></label>`:''}<label>Email<input type="text" value="${esc(ME.email)}" disabled></label>
+ <div class="ctrls"><button class="pri" type="submit">Save</button></div><p class="small" id="pm" role="status"></p></form>
+ <h2 style="margin-top:28px">Change password</h2><form id="cf" class="authf"><label>Current password<input type="password" id="c0" autocomplete="current-password"></label><label>New password<input type="password" id="c1" autocomplete="new-password"></label>
+ <div class="ctrls"><button type="submit">Change password</button></div><p class="small" id="cm" role="status"></p></form></div></section>`);
+ $('#pf').onsubmit=async e=>{e.preventDefault();const p={name:$('#pn').value.trim()};if($('#pi'))p.studentId=$('#pi').value.trim();try{await DB.updateProfile(ME.uid,p);Object.assign(ME,p);header();$('#pm').textContent='Saved.'}catch(x){$('#pm').textContent=authMsg(x)}};
+ $('#cf').onsubmit=async e=>{e.preventDefault();if($('#c1').value.length<8){$('#cm').textContent='Use at least 8 characters.';return}try{await DB.changePassword($('#c0').value,$('#c1').value);$('#cm').textContent='Password changed.';$('#c0').value=$('#c1').value=''}catch(x){$('#cm').textContent=authMsg(x)}}}
 
 /* ---------- student: workspace ---------- */
-function studentAssignment(a){
- const key='ag-ws-'+a.id;const L=LANGS[a.lang];const vis=(a.tests||[]).filter(t=>!t.hidden);const hidN=(a.tests||[]).length-vis.length;
+async function studentAssignment(id){header();shell('<section class="band"><div class="wrap"><p class="small">Opening…</p></div></section>');
+ const preview=ME.role==='instructor';let a=await DB.getAssignment(id);
+ if(a&&!preview&&!a.published)a=null;
+ if(!a){shell('<section class="band"><div class="wrap"><h1>Assignment not found</h1><p class="lede">It may not be open yet. <a href="#">See all assignments</a>.</p></div></section>');return}
+ const key='ag-ws-'+ME.uid+'-'+a.id;const L=LANGS[a.lang];const vis=a.tests||[];const hidN=a.hiddenCount||0;
+ const pts=vis.reduce((s,t)=>s+(+t.points||0),0)+(a.hiddenPoints||0);
+ const[remote,sub,gr]=preview?[null,null,null]:await Promise.all([DB.getDraft(a.id),DB.mySubmission(a.id),a.gradesReleased?DB.myGrade(a.id):null]);
  const pol={allow:'Pasting is allowed and recorded.',warn:'Pasting is allowed, but everything pasted from outside the editor is recorded and shown to your instructor.',block:'Pasting from outside this editor is turned off. Type your code yourself.'}[a.paste||'warn'];
  document.documentElement.style.setProperty('--c',LC(a.lang));
- $('#main').innerHTML=`<section class="band" style="padding-bottom:14px"><div class="wrap">
-  <a href="#" class="small">← All assignments</a>
+ shell(`<section class="band" style="padding-bottom:14px"><div class="wrap">
+  <a href="#${preview?'instructor':''}" class="small">← ${preview?'Back to editing':'All assignments'}</a>
   <h1 style="margin-top:8px">${esc(a.title)}</h1>
-  <p class="small" style="margin-top:8px">${chip(a.lang)} &nbsp;${(a.tests||[]).length} tests · ${(a.tests||[]).reduce((s,t)=>s+(+t.points||0),0)} points${a.due?` · due ${esc(a.due)}`:''}${a.src==='draft'?' · <span class="tag">instructor draft</span>':''}</p></div></section>
+  <p class="small" style="margin-top:8px">${chip(a.lang)} &nbsp;${pts} points${a.dueAt?` · due ${esc(due(a))}`:''}${a.lockAt?` · closes ${esc(new Date(a.lockAt).toLocaleString())}`:''}${preview?' · <span class="tag">instructor preview — nothing is saved</span>':''}</p>
+  ${gr?`<div class="notice" style="border-color:var(--ok)"><b>Your grade: ${gr.score} / ${gr.max}.</b> ${gr.tests.map(t=>`${t.pass?'✓':'✗'} ${esc(t.name)}`).join(' · ')}</div>`:''}</div></section>
  <section class="band" style="padding-top:0"><div class="wrap grid">
   <div class="sheet"><h2>Instructions</h2><div class="instr">${mdLite(a.instructions)}</div>
    <h3>Tests</h3>${vis.length?`<ul class="tests">${vis.map(t=>`<li><div class="th"><b>${esc(t.name)}</b><span class="small">${+t.points||0} pt</span></div><div class="io"><div><span class="small">Input</span><pre>${esc(t.input)||'<span class="small">(none)</span>'}</pre></div><div><span class="small">Expected output</span><pre>${esc(t.expected)}</pre></div></div></li>`).join('')}</ul>`:''}
-   ${hidN?`<p class="small">Plus ${hidN} hidden test${hidN>1?'s':''}. You will see whether they pass, but not their input.</p>`:''}
-   <p class="small">Output is compared ${esc((MODES[(a.tests||[])[0]?.mode||'trim']||'').toLowerCase())}. Print exactly what the tests expect — no extra prompts.</p>
-  </div>
+   ${hidN?`<p class="small">Plus ${hidN} hidden test${hidN>1?'s':''} worth ${a.hiddenPoints} point${a.hiddenPoints===1?'':'s'}. They run when your instructor grades, so make sure your program works for other inputs too.</p>`:''}
+   <p class="small">Print exactly what the tests expect — no extra prompts.</p></div>
   <div class="sheet">
    <h2>Your code <span class="small" style="font-weight:600">· ${esc(L.file)}</span></h2>
    <div class="notice" style="margin-top:0"><b>Recorded:</b> typing, pasting and time away from this page. ${esc(pol)}</div>
    <div id="ed"></div>
    <div class="lbl">Keyboard input for Run <span>one value per line</span></div>
    <textarea id="stdin" spellcheck="false" style="min-height:58px;margin-top:4px" aria-label="Keyboard input"></textarea>
-   <div class="ctrls"><button id="run">Run</button><button class="pri" id="test">Run tests</button><button id="sub">Submit…</button><button class="sm" id="reset">Reset to starter</button></div>
-   <div class="status" id="stat" aria-live="polite"></div>
+   <div class="ctrls"><button id="run">Run</button><button class="pri" id="test">Run tests</button><button id="sub">Submit</button><button class="sm" id="reset">Reset to starter</button></div>
+   <div class="status" id="stat" aria-live="polite"></div><div class="status" id="subst">${sub?`✓ Submitted ${esc(fmtDate(toMs(sub.submittedAt)))}${sub.attempts>1?` · ${sub.attempts} submissions — the latest counts`:''}`:''}</div>
    <div id="out"></div>
-  </div></div></section>`;
+  </div></div></section>`);
+ const local=LS.get(key,null);const init=remote&&(!local||(remote.updated||0)>(local.updated||0))?remote:local;
  const {ta,gut}=editor($('#ed'),a.lang);
- const tr=tracker(ta,key,a.starter||'',a.paste||'warn');gut();
+ let lastRemote=0,remoteT=null;const pushRemote=(st,force)=>{if(preview)return;const t=Date.now();clearTimeout(remoteT);if(force||t-lastRemote>90000){lastRemote=t;DB.saveDraft(a.id,st).catch(()=>{})}else remoteT=setTimeout(()=>pushRemote(st,true),90000-(t-lastRemote))};
+ const tr=tracker(ta,key,a.starter||'',a.paste||'warn',init,st=>pushRemote(st,false));gut();
  const sv=LS.get(key+'-in','');$('#stdin').value=sv||(vis[0]?vis[0].input:'');$('#stdin').oninput=e=>LS.set(key+'-in',e.target.value);
- let busy=false;const setBusy=b=>{busy=b;['run','test','sub'].forEach(i=>$('#'+i).disabled=b)};
+ let busy=false;const setBusy=b=>{busy=b;['run','test','sub'].forEach(i=>$('#'+i).disabled=b||(i==='sub'&&(preview||locked(a))))};setBusy(false);
+ if(locked(a))$('#subst').innerHTML+=`${sub?' · ':''}This assignment is closed and no longer accepts submissions.`;
  const stat=m=>{$('#stat').textContent=m||''};
  const run=async()=>{if(busy)return;setBusy(true);tr.log('run');stat('Running…');
   const[r]=await Runner.run(a.lang,ta.value,[$('#stdin').value],{timeout:+a.timeout||5000,onStatus:m=>stat(m||'Running…')});
   stat(`${r.status==='ok'?'Finished':r.status==='compile'?'Did not compile':r.status==='timeout'?'Stopped':'Stopped with an error'}${r.ms?` in ${r.ms} ms`:''}.`);
   $('#out').innerHTML=`<div class="lbl">Output</div><div class="console">${esc(r.stdout)||(r.stderr?'':'<span class="d">(no output)</span>')}${r.stderr?`<span class="e">${r.stdout?'\n':''}${esc(r.stderr)}</span>`:''}</div>`;setBusy(false)};
- const showResults=(g,sub)=>{const pct=g.max?Math.round(100*g.score/g.max):0;
-  $('#out').innerHTML=`<div class="lbl">Test results</div><div class="score"><span class="big">${g.score} / ${g.max}</span><span class="small">${pct}% · ${g.tests.filter(t=>t.pass).length} of ${g.tests.length} tests passed</span></div>
-  <ul class="tests">${g.tests.map((t,i)=>`<li><div class="th"><span class="mark ${t.pass?'ok':'bad'}" aria-label="${t.pass?'passed':'failed'}">${t.pass?'✓':'✗'}</span><b>${esc(t.name)}</b><span class="small">${t.points}/${t.max} pt${t.hidden?' · hidden test':''}</span></div>
-   ${t.pass?'':t.hidden?`<p class="small" style="margin:6px 0 0 38px">${t.status==='compile'?'Your code did not compile.':t.status==='timeout'?'Took too long.':t.status==='error'?'Your program stopped with an error.':'The output did not match.'}</p>`:
-   `${t.status!=='ok'?`<div class="console" style="margin-left:38px"><span class="e">${esc(t.stderr)}</span></div>`:''}${t.status==='ok'||t.stdout?`<div style="margin-left:38px">${t.input?`<p class="small" style="margin:6px 0 0">Input: <span class="mono">${esc(t.input.replace(/\n/g,' ⏎ '))}</span></p>`:''}${diffPre(t.expected,t.stdout)}</div>`:''}`}</li>`).join('')}</ul>${sub||''}`};
+ const showResults=(g,extra)=>{const pct=g.max?Math.round(100*g.score/g.max):0;
+  $('#out').innerHTML=`<div class="lbl">Test results <span>visible tests only</span></div><div class="score"><span class="big">${g.score} / ${g.max}</span><span class="small">${pct}% · ${g.tests.filter(t=>t.pass).length} of ${g.tests.length} tests passed${hidN?` · ${hidN} hidden test${hidN>1?'s':''} run at grading`:''}</span></div>
+  <ul class="tests">${g.tests.map(t=>`<li><div class="th"><span class="mark ${t.pass?'ok':'bad'}" aria-label="${t.pass?'passed':'failed'}">${t.pass?'✓':'✗'}</span><b>${esc(t.name)}</b><span class="small">${t.points}/${t.max} pt</span></div>
+   ${t.pass?'':`${t.status!=='ok'?`<div class="console" style="margin-left:38px"><span class="e">${esc(t.stderr)}</span></div>`:''}${t.status==='ok'||t.stdout?`<div style="margin-left:38px">${t.input?`<p class="small" style="margin:6px 0 0">Input: <span class="mono">${esc(t.input.replace(/\n/g,' ⏎ '))}</span></p>`:''}${diffPre(t.expected,t.stdout)}</div>`:''}`}</li>`).join('')}</ul>${extra||''}`};
  const test=async()=>{if(busy)return;setBusy(true);stat('Running tests…');$('#out').innerHTML='';
-  const g=await grade(a,ta.value,{onStatus:m=>stat(m||'Running tests…')});tr.log('test',{score:g.score,max:g.max});
-  const best=LS.get('ag-best-'+a.id,null);if(!best||g.score>=best.score)LS.set('ag-best-'+a.id,{score:g.score,max:g.max});
-  stat('');showResults(g);setBusy(false);return g};
- const submit=async()=>{if(busy)return;const p=me();
-  $('#out').innerHTML=`<div class="lbl">Submit</div><p class="small">Your tests run once more, then a submission file is made for you to upload to Canvas.</p>
-  <div class="form"><label>Your name<input type="text" id="sn" value="${esc(p.name)}" autocomplete="name"></label><label>Student ID<input type="text" id="si" value="${esc(p.id)}"></label></div>
-  <div class="ctrls"><button class="pri" id="go">Make my submission file</button><button id="cancel">Cancel</button></div>`;
-  $('#cancel').onclick=()=>{$('#out').innerHTML=''};$('#sn').focus();
-  $('#go').onclick=async()=>{const name=$('#sn').value.trim(),sid=$('#si').value.trim();if(!name||!sid){toast('Enter your name and student ID.');return}LS.set('ag-student-v1',{name,id:sid});
-   setBusy(true);$('#go').disabled=true;stat('Running tests…');const g=await grade(a,ta.value,{onStatus:m=>stat(m||'Running tests…')});tr.log('submit',{score:g.score,max:g.max});tr.flush();
-   const m=metrics(tr.st.events,tr.st.snaps,ta.value);
-   const payload={format:'cs-autograder-submission',version:1,student:{name,id:sid},assignment:{id:a.id,title:a.title,lang:a.lang,tests:await sha(testsKey(a))},submittedAt:new Date().toISOString(),code:ta.value,selfCheck:{score:g.score,max:g.max,passed:g.tests.map(t=>t.pass)},metrics:m,events:tr.st.events,snapshots:tr.st.snaps,userAgent:navigator.userAgent};
-   const body=JSON.stringify(payload);const seal=await sha(body+SALT);const file=JSON.stringify({...payload,seal});
-   const fname=`${slug(sid)}_${a.id}.json`;const ok=download(fname,file);
-   stat('');showResults(g,`<div class="notice" style="margin-top:16px"><b>${ok?'Your submission file has downloaded':'Your submission file is ready'}:</b> <span class="mono">${esc(fname)}</span>. Upload it to the matching Canvas assignment. You can keep working and submit again — only the file you upload counts.
-    <div class="ctrls"><button class="sm" id="again">Download again</button><button class="sm" id="cp">Copy the file’s contents</button></div>${integrityHTML(m,true)}</div>`);
-   $('#again').onclick=()=>download(fname,file);$('#cp').onclick=()=>copyText(file);setBusy(false)}};
+  const g=await grade(a,ta.value,{onStatus:m=>stat(m||'Running tests…')});tr.log('test',{score:g.score,max:g.max});pushRemote(tr.st,true);stat('');showResults(g);setBusy(false);return g};
+ const submit=async()=>{if(busy||preview)return;
+  if(!$('#sub').dataset.sure){$('#sub').dataset.sure=1;$('#sub').textContent='Submit now? Press again';setTimeout(()=>{if($('#sub')){delete $('#sub').dataset.sure;$('#sub').textContent='Submit'}},4000);return}
+  delete $('#sub').dataset.sure;$('#sub').textContent='Submit';
+  setBusy(true);stat('Running the visible tests…');const g=await grade(a,ta.value,{onStatus:m=>stat(m||'Running tests…')});tr.log('submit',{score:g.score,max:g.max});tr.flush();
+  const m=metrics(tr.st.events,tr.st.snaps,ta.value);let snaps=tr.st.snaps,events=tr.st.events;
+  let log=JSON.stringify({events,snapshots:snaps});while(log.length>800000&&snaps.length>4){snaps=snaps.filter((s,i)=>i%2===0||i===snaps.length-1);log=JSON.stringify({events,snapshots:snaps})}
+  stat('Submitting…');
+  try{await DB.submit(a.id,{name:ME.name,studentId:ME.studentId,lang:a.lang,code:ta.value,selfScore:g.score,selfMax:g.max,metrics:m,log,userAgent:navigator.userAgent});
+   DB.saveDraft(a.id,tr.st).catch(()=>{});const s=await DB.mySubmission(a.id);
+   $('#subst').innerHTML=`✓ Submitted ${esc(fmtDate(toMs(s&&s.submittedAt)||Date.now()))}${s&&s.attempts>1?` · ${s.attempts} submissions — the latest counts`:''}`;stat('');
+   showResults(g,`<div class="notice" style="margin-top:16px;border-color:var(--ok)"><b>Submitted.</b> Your instructor has your code. You can keep working and submit again before the deadline — only your latest submission counts.${integrityHTML(m,true)}</div>`)}
+  catch(e){stat('');toast(e.code==='permission-denied'?'Submission was refused — the assignment may be closed.':'Could not submit: '+authMsg(e))}
+  setBusy(false)};
  $('#run').onclick=run;$('#test').onclick=test;$('#sub').onclick=submit;
  $('#reset').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Really reset? Your code will be replaced';setTimeout(()=>{delete b.dataset.sure;b.textContent='Reset to starter'},3500);return}tr.set(a.starter||'','reset');gut();delete b.dataset.sure;b.textContent='Reset to starter'};
  editorKeys(ta,tr,test);
- return()=>tr.detach()}
+ const unload=()=>{tr.flush();if(!preview)DB.saveDraft(a.id,tr.st).catch(()=>{})};addEventListener('pagehide',unload);
+ cleanup=()=>{removeEventListener('pagehide',unload);unload();tr.detach()}}
 
-/* ---------- instructor ---------- */
-let gradeState={rows:[],sort:'name',dir:1,sel:-1,rawAs:''};
-function instructor(tab){
- document.documentElement.style.setProperty('--c','var(--ink)');
- const w=ws();
- $('#main').innerHTML=`<section class="band" style="padding-bottom:10px"><div class="wrap"><h1>Instructor</h1>
-  <p class="lede">Write assignments and tests, publish them for students, and grade the submission files students upload to Canvas.</p>
-  <div class="tabs" style="margin-top:16px" role="tablist"><a href="#instructor" class="${tab==='a'?'on':''}">Assignments</a><a href="#grade" class="${tab==='g'?'on':''}">Grade submissions</a></div></div></section>
-  <section class="band" style="padding-top:8px"><div class="wrap" id="itab"></div></section>`;
- if(tab==='g')gradeTab();else assignTab(w)}
-let curA=0;
+/* ---------- instructor: assignments ---------- */
+let IA=null,curA=0;
+async function loadIA(){const list=await DB.listAssignments(true);const secs=await Promise.all(list.map(a=>DB.getSecret(a.id)));
+ IA=list.map((a,i)=>{const s=secs[i];return{...a,tests:s&&s.tests?s.tests:a.tests||[],ref:s?s.ref||'':''}}).sort((a,b)=>(a.order||0)-(b.order||0)||(a.title>b.title?1:-1));return IA}
+async function instructorAssignments(){header();shell('<section class="band"><div class="wrap"><p class="small">Loading assignments…</p></div></section>');
+ await loadIA();const w={assignments:IA};
+ shell(`<section class="band" style="padding-bottom:10px"><div class="wrap"><h1>Assignments</h1><p class="lede">Write assignments and their tests. Changes save automatically. Students see an assignment once you tick “Visible to students”.</p></div></section><section class="band" style="padding-top:8px"><div class="wrap" id="itab"></div></section>`);
+ assignTab(w)}
+const dtl=ms=>{if(!ms)return'';const d=new Date(ms);const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
 function assignTab(w){const el=$('#itab');curA=Math.min(curA,Math.max(0,w.assignments.length-1));
- const save=()=>LS.set(WSK,w);
+ let saveT=null;const saveA=a=>{$('#fstat')&&($('#fstat').textContent='Saving…');clearTimeout(saveT);saveT=setTimeout(async()=>{try{await DB.saveAssignment(a);$('#fstat')&&($('#fstat').textContent='Saved.')}catch(e){$('#fstat')&&($('#fstat').textContent='Could not save: '+authMsg(e))}},700)};
  const render=()=>{const a=w.assignments[curA];
   el.innerHTML=`<div class="grid" style="grid-template-columns:minmax(0,.55fr) minmax(0,1.45fr)">
-  <div class="sheet"><h2>Assignments</h2>
-   <div class="alist">${w.assignments.map((x,i)=>`<button data-i="${i}" class="${i===curA?'on':''}" style="--lc:${LC(x.lang)}">${chip(x.lang)} ${esc(x.title)}<br><span class="small">${esc(x.id)} · ${(x.tests||[]).length} tests</span></button>`).join('')||'<p class="small">No assignments yet.</p>'}</div>
-   <div class="ctrls"><button class="sm" id="new">New assignment</button></div>
-   <h3>Publish for students</h3>
-   <p class="small">Students see the assignments in a file named <span class="mono">assignments.json</span> next to this page. Download it and upload it to the website’s GitHub repository. Reference solutions are left out.</p>
-   <div class="ctrls"><button class="sm pri" id="exp">Download assignments.json</button><button class="sm" id="cpj">Copy it</button></div>
-   <label class="small" style="display:block">Course name shown to students <input type="text" id="course" value="${esc(w.course||SITE.course||'')}" style="width:100%;margin-top:4px"></label>
-   <h3>Load</h3><div class="ctrls"><label class="small">Import a file <input type="file" id="imp" accept=".json"></label>${SITE_OK?'<button class="sm" id="fromsite">Load the published list</button>':''}</div>
+  <div class="sheet"><h2>All assignments</h2>
+   <div class="alist">${w.assignments.map((x,i)=>`<button data-i="${i}" class="${i===curA?'on':''}" style="--lc:${LC(x.lang)}">${chip(x.lang)} ${esc(x.title)}<br><span class="small">${x.published?'Visible to students':'Hidden draft'} · ${(x.tests||[]).length} tests</span></button>`).join('')||'<p class="small">No assignments yet.</p>'}</div>
+   <div class="ctrls"><button class="sm pri" id="new">New assignment</button>${!w.assignments.length?'<button class="sm" id="samples">Add 5 sample assignments</button>':''}</div>
+   <h3>Backup</h3><p class="small">Save every assignment, including hidden tests and reference solutions, as one file — or load such a file.</p>
+   <div class="ctrls"><button class="sm" id="exp">Download backup</button><label class="small">Restore <input type="file" id="imp" accept=".json"></label></div>
   </div>
   <div class="sheet">${a?formHTML(a):'<p class="small">Create an assignment to begin.</p>'}</div></div>`;
   el.querySelectorAll('.alist button').forEach(b=>b.onclick=()=>{curA=+b.dataset.i;render()});
-  $('#new').onclick=()=>{let id='assignment-'+(w.assignments.length+1);while(w.assignments.some(x=>x.id===id))id+='-x';w.assignments.push({id,title:'New assignment',lang:'python',due:'',paste:'warn',timeout:5000,instructions:'',starter:'',ref:'',tests:[{name:'Test 1',input:'',expected:'',points:1,mode:'trim',hidden:false}]});curA=w.assignments.length-1;save();render()};
-  $('#course').oninput=e=>{w.course=e.target.value;save()};
-  const pub=()=>JSON.stringify({course:w.course||'',generated:new Date().toISOString(),assignments:w.assignments.map(publicCopy)},null,1);
-  $('#exp').onclick=()=>{if(!download('assignments.json',pub()))copyText(pub())};$('#cpj').onclick=()=>copyText(pub());
-  $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j.assignments)?j.assignments:[j];let n=0;for(const x of arr){if(!x.id||!x.tests)continue;const k=w.assignments.findIndex(y=>y.id===x.id);if(k>=0)w.assignments[k]={...w.assignments[k],...x};else w.assignments.push(x);n++}if(j.course)w.course=j.course;save();toast(`Imported ${n} assignment${n===1?'':'s'}.`);render()}catch(x){toast('That file could not be read.')}};
-  const fs=$('#fromsite');if(fs)fs.onclick=()=>{for(const x of SITE.assignments){const k=w.assignments.findIndex(y=>y.id===x.id);if(k>=0)w.assignments[k]={...w.assignments[k],...x};else w.assignments.push({...x})}if(SITE.course)w.course=SITE.course;save();toast('Loaded the published assignments.');render()};
-  if(a)bindForm(a,w,save,render)};
+  $('#new').onclick=async()=>{let id='assignment-'+(w.assignments.length+1);while(w.assignments.some(x=>x.id===id))id+='-x';const n={id,title:'New assignment',lang:'python',dueAt:0,lockAt:0,published:false,paste:'warn',timeout:5000,instructions:'',starter:'',ref:'',order:w.assignments.length,tests:[{name:'Test 1',input:'',expected:'',points:1,mode:'trim',hidden:false}]};w.assignments.push(n);curA=w.assignments.length-1;await DB.saveAssignment(n);render()};
+  const sm=$('#samples');if(sm)sm.onclick=async()=>{sm.disabled=true;for(const[i,s]of SAMPLES.entries()){const n={...s,ref:s.ref||'',dueAt:0,lockAt:0,published:false,order:i};w.assignments.push(n);await DB.saveAssignment(n)}toast('Added 5 sample assignments as hidden drafts.');render()};
+  $('#exp').onclick=()=>{const t=JSON.stringify({format:'cs-autograder-backup',savedAt:new Date().toISOString(),assignments:w.assignments.map(({id,title,lang,instructions,starter,paste,timeout,dueAt,lockAt,published,tests,ref,order})=>({id,title,lang,instructions,starter,paste,timeout,dueAt,lockAt,published,tests,ref,order}))},null,1);if(!download('autograder-backup.json',t))copyText(t)};
+  $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j.assignments)?j.assignments:[j];let n=0;for(const x of arr){if(!x.id||!x.tests)continue;const k=w.assignments.findIndex(y=>y.id===x.id);const v={dueAt:0,lockAt:0,published:false,...(k>=0?w.assignments[k]:{}),...x};if(k>=0)w.assignments[k]=v;else w.assignments.push(v);await DB.saveAssignment(v);n++}toast(`Restored ${n} assignment${n===1?'':'s'}.`);render()}catch(x){toast('That file could not be read.')}};
+  if(a)bindForm(a,w,()=>saveA(a),render)};
  render()}
 function formHTML(a){return`<h2>Edit assignment</h2>
- <div class="form"><label>Title<input type="text" data-f="title" value="${esc(a.title)}"></label><label>ID (used in file names)<input type="text" data-f="id" value="${esc(a.id)}" class="mono"></label>
+ <div class="ctrls" style="margin-top:0"><label style="font-size:17px"><input type="checkbox" data-f="published"${a.published?' checked':''} style="width:22px;height:22px"> Visible to students</label><a class="small" href="#a-${esc(a.id)}">Preview as a student →</a><span class="small" id="fstat" role="status"></span></div>
+ <div class="form"><label>Title<input type="text" data-f="title" value="${esc(a.title)}"></label><label>ID (fixed)<input type="text" value="${esc(a.id)}" class="mono" disabled></label>
  <label>Language<select data-f="lang">${Object.entries(LANGS).map(([k,l])=>`<option value="${k}"${k===a.lang?' selected':''}>${l.name}</option>`).join('')}</select></label>
- <label>Due (shown to students)<input type="text" data-f="due" value="${esc(a.due)}" placeholder="e.g. Fri Dec 12, 11:59 pm"></label>
+ <label>Due<input type="datetime-local" data-f="dueAt" value="${dtl(a.dueAt)}"></label>
+ <label>Stop accepting submissions after <span class="small" style="font-weight:500">optional</span><input type="datetime-local" data-f="lockAt" value="${dtl(a.lockAt)}"></label>
  <label>Pasting<select data-f="paste">${[['allow','Allow and record'],['warn','Allow, warn and record'],['block','Block outside pastes']].map(([k,n])=>`<option value="${k}"${k===(a.paste||'warn')?' selected':''}>${n}</option>`).join('')}</select></label>
  <label>Time limit per test (seconds)<input type="number" min="1" max="60" step="1" data-f="timeout" value="${Math.round((+a.timeout||5000)/1000)}"></label></div>
  <label class="lbl" style="flex-direction:column;align-items:stretch">Instructions <span>blank line = new paragraph · indent 4 spaces for example output · \`code\` · **bold**</span><textarea data-f="instructions" style="min-height:140px;font-family:inherit">${esc(a.instructions)}</textarea></label>
  <label class="lbl" style="flex-direction:column;align-items:stretch">Starter code <span>what students see first</span><textarea data-f="starter" style="min-height:140px">${esc(a.starter)}</textarea></label>
- <label class="lbl" style="flex-direction:column;align-items:stretch">Reference solution <span>kept in this browser only · used to fill in and check expected outputs</span><textarea data-f="ref" style="min-height:140px">${esc(a.ref||'')}</textarea></label>
- <div class="ctrls"><button class="sm" id="fill">Fill expected outputs from the reference</button><button class="sm" id="chk">Check tests against the reference</button><a class="small" href="#a-${esc(a.id)}">Try it as a student →</a></div><div class="status" id="fstat"></div>
- <h3>Tests <span class="small" style="font-weight:600">· ${(a.tests||[]).reduce((s,t)=>s+(+t.points||0),0)} points</span></h3>
+ <label class="lbl" style="flex-direction:column;align-items:stretch">Reference solution <span>instructors only · never shown to students</span><textarea data-f="ref" style="min-height:140px">${esc(a.ref||'')}</textarea></label>
+ <div class="ctrls"><button class="sm" id="fill">Fill expected outputs from the reference</button><button class="sm" id="chk">Check tests against the reference</button></div><div class="status" id="rstat"></div>
+ <h3>Tests <span class="small" style="font-weight:600">· ${(a.tests||[]).reduce((s,t)=>s+(+t.points||0),0)} points · hidden tests are stored where students cannot read them</span></h3>
  <div id="tlist">${(a.tests||[]).map((t,i)=>`<div class="tc" data-t="${i}"><div class="row"><label>Name<input type="text" data-k="name" value="${esc(t.name)}"></label><label>Points<input type="number" min="0" step="0.5" data-k="points" value="${+t.points||0}"></label>
   <label>Compare<select data-k="mode">${Object.entries(MODES).map(([k,n])=>`<option value="${k}"${k===(t.mode||'trim')?' selected':''}>${n}</option>`).join('')}</select></label><label style="flex-direction:row;align-items:center;gap:6px;min-height:44px"><input type="checkbox" data-k="hidden"${t.hidden?' checked':''}> Hidden</label></div>
   <div class="io"><label class="small">Input (keyboard)<textarea data-k="input">${esc(t.input)}</textarea></label><label class="small">Expected output<textarea data-k="expected">${esc(t.expected)}</textarea></label></div>
   <div class="ctrls" style="margin:6px 0 0"><button class="sm danger" data-del="${i}">Remove test</button><span class="small" data-res="${i}"></span></div></div>`).join('')}</div>
  <div class="ctrls"><button class="sm" id="addt">Add a test</button><button class="sm danger" id="dela" style="margin-left:auto">Delete this assignment</button></div>`}
 function bindForm(a,w,save,render){
- $$('[data-f]').forEach(inp=>inp.addEventListener('input',()=>{const f=inp.dataset.f;let v=inp.value;if(f==='timeout')v=Math.max(1,Math.min(60,+v||5))*1000;if(f==='id'){v=slug(v);if(w.assignments.some(x=>x!==a&&x.id===v)){$('#fstat').textContent='That ID is already used.';return}}a[f]=v;save();if(f==='lang'||f==='title'){const b=$(`.alist button[data-i="${curA}"]`);if(b)b.innerHTML=`${chip(a.lang)} ${esc(a.title)}<br><span class="small">${esc(a.id)} · ${(a.tests||[]).length} tests</span>`}}));
+ $$('[data-f]').forEach(inp=>inp.addEventListener(inp.type==='checkbox'||inp.tagName==='SELECT'||inp.type==='datetime-local'?'change':'input',()=>{const f=inp.dataset.f;let v=inp.type==='checkbox'?inp.checked:inp.value;
+  if(f==='timeout')v=Math.max(1,Math.min(60,+v||5))*1000;if(f==='dueAt'||f==='lockAt')v=v?new Date(v).getTime():0;a[f]=v;save();
+  if(['lang','title','published'].includes(f)){const b=$(`.alist button[data-i="${curA}"]`);if(b)b.innerHTML=`${chip(a.lang)} ${esc(a.title)}<br><span class="small">${a.published?'Visible to students':'Hidden draft'} · ${(a.tests||[]).length} tests</span>`}}));
  $$('#tlist .tc').forEach(box=>{const t=a.tests[+box.dataset.t];box.querySelectorAll('[data-k]').forEach(inp=>inp.addEventListener(inp.type==='checkbox'?'change':'input',()=>{const k=inp.dataset.k;t[k]=inp.type==='checkbox'?inp.checked:k==='points'?+inp.value:inp.value;save()}))});
  $$('[data-del]').forEach(b=>b.onclick=()=>{a.tests.splice(+b.dataset.del,1);save();render()});
  $('#addt').onclick=()=>{a.tests.push({name:'Test '+(a.tests.length+1),input:'',expected:'',points:1,mode:'trim',hidden:false});save();render()};
- $('#dela').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete this assignment'},3500);return}w.assignments.splice(curA,1);curA=0;save();render()};
- const runRef=async fill=>{if(!(a.ref||'').trim()){$('#fstat').textContent='Write a reference solution first.';return}$('#fstat').textContent='Running the reference…';
-  const res=await Runner.run(a.lang,a.ref,a.tests.map(t=>t.input||''),{timeout:+a.timeout||5000,onStatus:m=>{if(m)$('#fstat').textContent=m}});
+ $('#dela').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete for good';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete this assignment'},3500);return}await DB.deleteAssignment(a.id);w.assignments.splice(curA,1);curA=0;render()};
+ const runRef=async fill=>{if(!(a.ref||'').trim()){$('#rstat').textContent='Write a reference solution first.';return}$('#rstat').textContent='Running the reference…';
+  const res=await Runner.run(a.lang,a.ref,a.tests.map(t=>t.input||''),{timeout:+a.timeout||5000,onStatus:m=>{if(m)$('#rstat').textContent=m}});
   let ok=0;res.forEach((r,i)=>{const t=a.tests[i];const span=$(`[data-res="${i}"]`);
    if(r.status!=='ok'){span.innerHTML=`<span class="tag bad">reference ${r.status}</span> ${esc((r.stderr||'').split('\n')[0])}`;return}
    if(fill){t.expected=r.stdout.replace(/\s+$/,'');const box=$(`.tc[data-t="${i}"] [data-k="expected"]`);if(box)box.value=t.expected;ok++;span.innerHTML='<span class="tag ok">filled</span>'}
    else{const p=same(t.mode,t.expected,r.stdout);if(p)ok++;span.innerHTML=p?'<span class="tag ok">reference passes</span>':'<span class="tag bad">reference fails this test</span>'}});
-  save();$('#fstat').textContent=fill?`Filled ${ok} of ${a.tests.length} expected outputs.`:`The reference passes ${ok} of ${a.tests.length} tests.`};
+  if(fill)save();$('#rstat').textContent=fill?`Filled ${ok} of ${a.tests.length} expected outputs.`:`The reference passes ${ok} of ${a.tests.length} tests.`};
  $('#fill').onclick=()=>runRef(true);$('#chk').onclick=()=>runRef(false)}
 
 /* ---------- instructor: grading ---------- */
@@ -1576,79 +1721,90 @@ function tokens(code,lang){let c=String(code||'');c=lang==='python'||lang==='rub
  const kw=new Set((KWS[lang]||'').split(' '));return(c.match(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[A-Za-z_][\w-]*|\d+(?:\.\d+)?|[^\s\w]/g)||[]).map(t=>/^[A-Za-z_]/.test(t)&&!kw.has(t)?'v':/^["']/.test(t)?'s':/^\d/.test(t)?'0':t)}
 function grams(tk){const s=new Set();for(let i=0;i+5<=tk.length;i++)s.add(tk.slice(i,i+5).join(' '));return s}
 function sim(a,b){if(!a.size||!b.size)return 0;let n=0;for(const x of a)if(b.has(x))n++;return n/(a.size+b.size-n)}
-function gradeTab(){const el=$('#itab');const asg=()=>{const m=new Map();for(const a of SITE.assignments)m.set(a.id,a);for(const a of ws().assignments)m.set(a.id,a);return[...m.values()]};
- el.innerHTML=`<div class="drop" id="drop"><b style="font-size:18px">Drop submission files here</b><p class="small" style="margin:6px 0 10px">Submission .json files, a Canvas “Download submissions” .zip, or plain source files (.java, .py, .cpp, .rb, .lisp). Everything is graded again here — the score in a student’s file is not trusted.</p>
-  <input type="file" id="gf" multiple accept=".json,.zip,.java,.py,.cpp,.cc,.rb,.lisp,.lsp"></div>
-  <div class="ctrls"><label class="small">Plain source files are graded as <select id="rawas">${asg().map(a=>`<option value="${esc(a.id)}"${a.id===gradeState.rawAs?' selected':''}>${esc(a.title)} (${LANGS[a.lang].name})</option>`).join('')}</select></label></div>
-  <div class="status" id="gstat" aria-live="polite"></div><div id="gtable"></div><div id="gdetail"></div>`;
- $('#rawas').onchange=e=>gradeState.rawAs=e.target.value;if(!gradeState.rawAs&&asg()[0])gradeState.rawAs=asg()[0].id;
- const drop=$('#drop');['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
- drop.addEventListener('drop',e=>ingest([...e.dataTransfer.files]));$('#gf').onchange=e=>ingest([...e.target.files]);
- async function loadZip(){if(window.JSZip)return window.JSZip;await new Promise((res,rej)=>{const s=document.createElement('script');s.src=CONFIG.jszip;s.onload=res;s.onerror=()=>rej(new Error('Could not load the zip reader'));document.head.appendChild(s)});return window.JSZip}
- async function ingest(files){const items=[];
-  for(const f of files){if(/\.zip$/i.test(f.name)){try{const Z=await loadZip();const z=await Z.loadAsync(f);for(const[n,e]of Object.entries(z.files)){if(e.dir||/(^|\/)(__MACOSX|\.)/.test(n))continue;if(/\.(json|java|py|cpp|cc|cxx|rb|lisp|lsp|cl)$/i.test(n))items.push({name:n.split('/').pop(),text:await e.async('string')})}}catch(x){toast('Could not open '+f.name+': '+x.message)}}
-   else items.push({name:f.name,text:await f.text()})}
-  if(!items.length){toast('No submission files found.');return}
-  const all=asg();let k=0;
-  for(const it of items){k++;$('#gstat').textContent=`Grading ${k} of ${items.length}: ${it.name}…`;const row={file:it.name,name:'',sid:'',aid:'',code:'',lang:'',sub:null,seal:'none',note:''};
-   if(/\.json$/i.test(it.name)){try{const j=JSON.parse(it.text);if(j.format!=='cs-autograder-submission')throw 0;const{seal,...rest}=j;row.sub=j;row.name=j.student?.name||'';row.sid=j.student?.id||'';row.aid=j.assignment?.id||'';row.code=j.code||'';row.lang=j.assignment?.lang||'';
-     row.seal=seal&&(await sha(JSON.stringify(rest)+SALT))===seal?'valid':'modified'}catch(x){row.note='Not a submission file';gradeState.rows.push(row);continue}}
-   else{const ext=(it.name.split('.').pop()||'').toLowerCase();const a=all.find(x=>x.id===gradeState.rawAs);row.aid=a?a.id:'';row.lang=EXT2LANG[ext]||'';row.code=it.text;row.seal='none';
-    const m=/^([a-z]+)_(?:late_)?(\d+)_/i.exec(it.name);row.name=m?m[1]:it.name.replace(/\.[^.]+$/,'');row.sid=m?m[2]:'';row.note='Plain file — no writing record'}
-   const a=all.find(x=>x.id===row.aid);
-   if(!a){row.note=`Assignment “${row.aid}” is not loaded on this page`;gradeState.rows=gradeState.rows.filter(r=>!(r.file===row.file&&r.sid===row.sid));gradeState.rows.push(row);continue}
-   if(row.lang&&row.lang!==a.lang){row.note=`Written in ${LANGS[row.lang]?.name||row.lang}, but the assignment is ${LANGS[a.lang].name}`}
-   row.title=a.title;row.g=await grade(a,row.code,{onStatus:m=>{if(m)$('#gstat').textContent=m}});
-   if(row.sub){row.m=metrics(row.sub.events||[],row.sub.snapshots||[],row.code);row.testsChanged=row.sub.assignment?.tests&&row.sub.assignment.tests!==(await sha(testsKey(a)));
-    if(row.sub.assignment?.due){}if(a.due){}}
-   gradeState.rows=gradeState.rows.filter(r=>!(r.file===row.file&&r.sid===row.sid&&r.aid===row.aid));gradeState.rows.push(row)}
-  // similarity within each assignment
-  const by=new Map();for(const r of gradeState.rows)if(r.g){if(!by.has(r.aid))by.set(r.aid,[]);by.get(r.aid).push(r)}
-  for(const rs of by.values()){const G=rs.map(r=>grams(tokens(r.code,r.lang||'java')));rs.forEach(r=>{r.simTo='';r.sim=0});
-   for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const s=sim(G[i],G[j]);if(s>rs[i].sim){rs[i].sim=s;rs[i].simTo=rs[j].name||rs[j].sid}if(s>rs[j].sim){rs[j].sim=s;rs[j].simTo=rs[i].name||rs[i].sid}}}
-  $('#gstat').textContent=`Graded ${items.length} file${items.length>1?'s':''}.`;drawTable()}
- function val(r,k){switch(k){case'name':return(r.name||'').toLowerCase();case'sid':return r.sid;case'aid':return r.title||r.aid;case'score':return r.g?r.g.score/(r.g.max||1):-1;case'risk':return r.m?{high:3,med:2,low:1}[r.m.risk]:0;case'paste':return r.m?r.m.pastedExternal:-1;case'sim':return r.sim||0;case'time':return r.m?r.m.activeMs:-1;default:return''}}
- function drawTable(){const R=[...gradeState.rows].sort((a,b)=>{const x=val(a,gradeState.sort),y=val(b,gradeState.sort);return(x>y?1:x<y?-1:0)*gradeState.dir});
-  const H=[['name','Student'],['aid','Assignment'],['score','Score'],['risk','Writing record'],['paste','Pasted'],['time','Active time'],['sim','Most similar']];
-  $('#gtable').innerHTML=R.length?`<div class="ctrls"><button class="pri sm" id="csv">Download grades (CSV)</button><button class="sm" id="csvc">Copy CSV</button><button class="sm danger" id="clr">Clear the list</button><span class="small">${R.length} submissions · click a row for details</span></div>
-   <div class="scroll"><table class="gb stack"><thead><tr>${H.map(([k,n])=>`<th class="${['score','paste','time','sim'].includes(k)?'n':''}"><button data-s="${k}">${n}${gradeState.sort===k?(gradeState.dir>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead><tbody>
-   ${R.map(r=>{const i=gradeState.rows.indexOf(r);return`<tr data-r="${i}" class="${i===gradeState.sel?'sel':''}" tabindex="0"><td><b>${esc(r.name||'—')}</b><br><span class="small">${esc(r.sid)} · ${esc(r.file)}</span></td><td>${r.lang?chip(r.lang):''} ${esc(r.title||r.aid||'')}${r.note?`<br><span class="small">${esc(r.note)}</span>`:''}</td>
-    <td class="n">${r.g?`<b>${r.g.score}/${r.g.max}</b><br><span class="small">${r.g.tests.filter(t=>t.pass).length}/${r.g.tests.length} tests</span>`:'—'}</td>
-    <td>${r.m?`<b class="r-${r.m.risk}">● ${{low:'Low',med:'Review',high:'High'}[r.m.risk]}</b>${r.seal!=='valid'?'<br><span class="tag bad">file edited</span>':''}${r.testsChanged?'<br><span class="small">tests changed since</span>':''}`:'<span class="small">no record</span>'}</td>
+const G={aid:'',rows:[],sort:'name',dir:1,sel:-1,a:null,users:[]};
+async function gradePage(){header();shell('<section class="band"><div class="wrap"><p class="small">Loading…</p></div></section>');
+ if(!IA)await loadIA();if(!G.aid&&IA[0])G.aid=IA[0].id;
+ shell(`<section class="band" style="padding-bottom:10px"><div class="wrap"><h1>Grade</h1><p class="lede">Submissions arrive here as students press Submit. Grading runs every test — including hidden ones — on your computer.</p>
+  <div class="ctrls" style="margin-top:14px"><label>Assignment <select id="ga">${IA.map(a=>`<option value="${esc(a.id)}"${a.id===G.aid?' selected':''}>${esc(a.title)} (${LANGS[a.lang].name})</option>`).join('')}</select></label><button class="sm" id="grel"></button></div></div></section>
+  <section class="band" style="padding-top:8px"><div class="wrap"><div class="ctrls" style="margin-top:0"><button class="pri" id="gall">Grade all submissions</button><button class="sm" id="gnew">Grade new and changed only</button><span class="status" id="gstat" aria-live="polite"></span></div><div id="gtable"></div><div id="gdetail"></div></div></section>`);
+ if(!IA.length){$('#gtable').innerHTML='<p class="small">Create an assignment first.</p>';return}
+ $('#ga').onchange=e=>{G.aid=e.target.value;G.sel=-1;load()};
+ const relBtn=()=>{const a=IA.find(x=>x.id===G.aid);$('#grel').textContent=a&&a.gradesReleased?'Grades are visible to students — hide them':'Release grades to students';$('#grel').classList.toggle('pri',!!(a&&a.gradesReleased))};
+ $('#grel').onclick=async()=>{const a=IA.find(x=>x.id===G.aid);a.gradesReleased=!a.gradesReleased;await DB.setReleased(a.id,a.gradesReleased);relBtn();toast(a.gradesReleased?'Students can now see their grades for this assignment.':'Grades hidden from students.')};
+ async function load(){relBtn();$('#gstat').textContent='Loading submissions…';G.a=IA.find(x=>x.id===G.aid);
+  const[subs,grades,users]=await Promise.all([DB.listSubmissions(G.aid),DB.listGrades(G.aid),DB.listUsers()]);G.users=users;
+  const gm=new Map(grades.map(g=>[g.id,g]));
+  G.rows=subs.map(s=>{const g=gm.get(s.id);let lg={};try{lg=JSON.parse(s.log||'{}')}catch(e){}
+   const st=toMs(s.submittedAt);return{id:s.id,uid:s.uid,name:s.name||'',sid:s.studentId||'',email:s.email||'',code:s.code||'',lang:s.lang||G.a.lang,at:st,attempts:s.attempts||1,late:G.a.dueAt&&st>G.a.dueAt?st-G.a.dueAt:0,
+    m:s.metrics||metrics(lg.events||[],lg.snapshots||[],s.code),events:lg.events||[],snaps:lg.snapshots||[],g:g&&g.tests?g:null,stale:g?toMs(g.gradedAt)<st:false}});
+  similarity();const ids=new Set(subs.map(s=>s.uid));const missing=users.filter(u=>!ids.has(u.id)&&!ADMINS.includes((u.email||'').toLowerCase()));
+  G.missing=missing;$('#gstat').textContent=`${subs.length} submission${subs.length===1?'':'s'}${missing.length?` · ${missing.length} student${missing.length===1?' has':'s have'} not submitted`:''}.`;drawTable()}
+ function similarity(){const S=G.rows.map(r=>grams(tokens(r.code,r.lang)));G.rows.forEach(r=>{r.sim=0;r.simTo=''});for(let i=0;i<G.rows.length;i++)for(let j=i+1;j<G.rows.length;j++){const s=sim(S[i],S[j]);const A=G.rows[i],B=G.rows[j];if(s>A.sim){A.sim=s;A.simTo=B.name||B.email}if(s>B.sim){B.sim=s;B.simTo=A.name||A.email}}}
+ async function gradeRows(onlyNew){const a=G.a;const rows=G.rows.filter(r=>!onlyNew||!r.g||r.stale);if(!rows.length){$('#gstat').textContent='Nothing new to grade.';return}
+  $('#gall').disabled=$('#gnew').disabled=true;let k=0;
+  for(const r of rows){k++;$('#gstat').textContent=`Grading ${k} of ${rows.length}: ${r.name||r.email}…`;const g=await grade(a,r.code,{onStatus:m=>{if(m)$('#gstat').textContent=m}});
+   const rec={uid:r.uid,assignmentId:a.id,score:g.score,max:g.max,tests:g.tests.map(t=>({name:t.name,pass:t.pass,points:t.points,max:t.max,hidden:t.hidden})),risk:r.m?r.m.risk:'none'};
+   try{await DB.saveGrade(r.id,rec)}catch(e){toast('Could not save a grade: '+authMsg(e))}r.g={...rec,full:g.tests};r.stale=false;drawTable()}
+  $('#gall').disabled=$('#gnew').disabled=false;$('#gstat').textContent=`Graded ${rows.length} submission${rows.length===1?'':'s'}. ${G.a.gradesReleased?'Students can see these grades.':'Students cannot see grades until you release them.'}`}
+ $('#gall').onclick=()=>gradeRows(false);$('#gnew').onclick=()=>gradeRows(true);
+ function val(r,k){switch(k){case'name':return(r.name||'').toLowerCase();case'score':return r.g?r.g.score/(r.g.max||1):-1;case'risk':return r.m?{high:3,med:2,low:1}[r.m.risk]:0;case'paste':return r.m?r.m.pastedExternal:-1;case'sim':return r.sim||0;case'time':return r.m?r.m.activeMs:-1;case'at':return r.at;default:return''}}
+ function drawTable(){const R=[...G.rows].sort((a,b)=>{const x=val(a,G.sort),y=val(b,G.sort);return(x>y?1:x<y?-1:0)*G.dir});
+  const H=[['name','Student'],['at','Submitted'],['score','Score'],['risk','Writing record'],['paste','Pasted'],['time','Active time'],['sim','Most similar']];
+  $('#gtable').innerHTML=R.length?`<div class="ctrls"><button class="sm" id="csv">Download grades (CSV)</button><button class="sm" id="csvc">Copy CSV</button><span class="small">Click a row for details</span></div>
+   <div class="scroll"><table class="gb stack"><thead><tr>${H.map(([k,n])=>`<th class="${['score','paste','time','sim'].includes(k)?'n':''}"><button data-s="${k}">${n}${G.sort===k?(G.dir>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead><tbody>
+   ${R.map(r=>{const i=G.rows.indexOf(r);return`<tr data-r="${i}" class="${i===G.sel?'sel':''}" tabindex="0"><td><b>${esc(r.name||'—')}</b><br><span class="small">${esc(r.sid)} · ${esc(r.email)}</span></td>
+    <td>${esc(fmtDate(r.at))}${r.late?`<br><span class="r-high small">late by ${mins(r.late)}</span>`:''}${r.attempts>1?`<br><span class="small">${r.attempts} submissions</span>`:''}</td>
+    <td class="n">${r.g?`<b>${r.g.score}/${r.g.max}</b><br><span class="small">${r.g.tests.filter(t=>t.pass).length}/${r.g.tests.length} tests${r.stale?' · <span class="r-med">resubmitted since</span>':''}</span>`:'<span class="small">not graded</span>'}</td>
+    <td>${r.m?`<b class="r-${r.m.risk}">● ${{low:'Low',med:'Review',high:'High'}[r.m.risk]}</b>`:'—'}</td>
     <td class="n">${r.m?`${r.m.pastedExternal}<br><span class="small">${r.m.pastesExternal} paste${r.m.pastesExternal===1?'':'s'}</span>`:'—'}</td><td class="n">${r.m?mins(r.m.activeMs):'—'}</td>
-    <td class="n">${r.sim?`<span class="${r.sim>=0.8?'r-high':r.sim>=0.6?'r-med':''}">${Math.round(r.sim*100)}%</span><br><span class="small">${esc(r.simTo)}</span>`:'—'}</td></tr>`}).join('')}</tbody></table></div>`:'';
+    <td class="n">${r.sim?`<span class="${r.sim>=0.8?'r-high':r.sim>=0.6?'r-med':''}">${Math.round(r.sim*100)}%</span><br><span class="small">${esc(r.simTo)}</span>`:'—'}</td></tr>`}).join('')}</tbody></table></div>
+   ${G.missing&&G.missing.length?`<details style="margin-top:10px"><summary>Not submitted (${G.missing.length})</summary><p class="small">${G.missing.map(u=>esc(`${u.name||''} ${u.studentId?'('+u.studentId+')':''} ${u.email}`)).join('<br>')}</p></details>`:''}`:'<p class="small">No submissions yet.</p>';
   if(!R.length)return;
-  $$('#gtable [data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;if(gradeState.sort===k)gradeState.dir*=-1;else{gradeState.sort=k;gradeState.dir=k==='name'||k==='aid'?1:-1}drawTable()});
-  $$('#gtable tbody tr').forEach(tr=>{const go=()=>{gradeState.sel=+tr.dataset.r;drawTable();detail(gradeState.rows[gradeState.sel]);$('#gdetail').scrollIntoView({behavior:'smooth',block:'start'})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
-  const csv=()=>{const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const head=['Name','Student ID','Assignment','Score','Max','Percent','Tests passed','Writing record','Reasons','Typed chars','Pasted chars (outside)','Largest paste','Unexplained chars','Times left page','Active minutes','Most similar to','Similarity %','File check','Submitted at','File','Note'];
-   return[head,...gradeState.rows.map(r=>[r.name,r.sid,r.title||r.aid,r.g?.score??'',r.g?.max??'',r.g&&r.g.max?Math.round(100*r.g.score/r.g.max):'',r.g?`${r.g.tests.filter(t=>t.pass).length}/${r.g.tests.length}`:'',r.m?{low:'Low',med:'Review',high:'High'}[r.m.risk]:'none',r.m?r.m.reasons.join('; '):'',r.m?.typed??'',r.m?.pastedExternal??'',r.m?.largestPaste??'',r.m?.unexplained??'',r.m?.awayCount??'',r.m?(r.m.activeMs/60000).toFixed(1):'',r.simTo||'',r.sim?Math.round(r.sim*100):'',r.seal==='valid'?'unchanged':r.seal==='modified'?'EDITED':'n/a',r.sub?.submittedAt||'',r.file,r.note])].map(x=>x.map(q).join(',')).join('\n')};
-  $('#csv').onclick=()=>{if(!download('grades.csv',csv(),'text/csv'))copyText(csv())};$('#csvc').onclick=()=>copyText(csv());
-  $('#clr').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to clear';return}gradeState.rows=[];gradeState.sel=-1;$('#gdetail').innerHTML='';drawTable()}}
+  $$('#gtable [data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;if(G.sort===k)G.dir*=-1;else{G.sort=k;G.dir=k==='name'?1:-1}drawTable()});
+  $$('#gtable tbody tr').forEach(tr=>{const go=()=>{G.sel=+tr.dataset.r;drawTable();detail(G.rows[G.sel]);$('#gdetail').scrollIntoView({behavior:'smooth',block:'start'})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
+  const csv=()=>{const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const head=['Name','Student ID','Email','Assignment','Score','Max','Percent','Tests passed','Submitted at','Late (minutes)','Submissions','Writing record','Reasons','Typed chars','Pasted chars (outside)','Largest paste','Unexplained chars','Times left page','Active minutes','Most similar to','Similarity %'];
+   return[head,...G.rows.map(r=>[r.name,r.sid,r.email,G.a.title,r.g?.score??'',r.g?.max??'',r.g&&r.g.max?Math.round(100*r.g.score/r.g.max):'',r.g?`${r.g.tests.filter(t=>t.pass).length}/${r.g.tests.length}`:'',new Date(r.at).toISOString(),r.late?Math.round(r.late/60000):0,r.attempts,r.m?{low:'Low',med:'Review',high:'High'}[r.m.risk]:'',r.m?r.m.reasons.join('; '):'',r.m?.typed??'',r.m?.pastedExternal??'',r.m?.largestPaste??'',r.m?.unexplained??'',r.m?.awayCount??'',r.m?(r.m.activeMs/60000).toFixed(1):'',r.simTo||'',r.sim?Math.round(r.sim*100):''])].map(x=>x.map(q).join(',')).join('\n')};
+  $('#csv').onclick=()=>{if(!download(`grades-${G.aid}.csv`,csv(),'text/csv'))copyText(csv())};$('#csvc').onclick=()=>copyText(csv())}
  function detail(r){const d=$('#gdetail');if(!r){d.innerHTML='';return}
-  const ev=(r.sub?.events||[]).filter(e=>['paste','drop','bulk','away','pasteBlocked','reset','submit','start'].includes(e[0])&&!(e[0]==='away'&&e[2].ms<15000));
-  const S=r.sub?.snapshots||[];
-  d.innerHTML=`<div class="sheet" style="margin-top:24px"><h2>${esc(r.name||r.file)} <span class="small" style="font-weight:600">· ${esc(r.sid)} · ${esc(r.title||r.aid)}</span></h2>
-   ${r.seal==='modified'?'<div class="notice" style="border-color:var(--bad)"><b>This file was edited after it was made.</b> Its contents no longer match the seal written when the student downloaded it, so the code or the writing record may have been changed by hand.</div>':''}
+  const ev=r.events.filter(e=>['paste','drop','bulk','away','pasteBlocked','reset','submit','start'].includes(e[0])&&!(e[0]==='away'&&e[2].ms<15000));const S=r.snaps;
+  const T=r.g?(r.g.full||r.g.tests):[];
+  d.innerHTML=`<div class="sheet" style="margin-top:24px"><h2>${esc(r.name||r.email)} <span class="small" style="font-weight:600">· ${esc(r.sid)} · ${esc(r.email)}</span></h2>
    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
-   <div>${r.m?integrityHTML(r.m,false):'<p class="small">No writing record — this was a plain source file.</p>'}
-    ${r.m?`<h3>Notable moments</h3><ul class="ev">${ev.map(e=>{const[t,ts,x]=e;const lab={paste:x.internal?'Pasted from own code':'Pasted from outside',drop:'Dropped text in',bulk:'Text appeared ('+esc(x.how||'')+')',away:'Left the page',pasteBlocked:'Paste blocked',reset:'Reset to starter',submit:'Made submission file',start:'Opened the assignment'}[t];return`<li><time>${fmtDate(ts)}</time><b>${lab}</b><span class="small">${t==='away'?mins(x.ms):x.n!=null?x.n+' characters':''}${t==='submit'?` · self-check ${x.score}/${x.max}`:''}</span>${x.text?`<pre>${esc(x.text)}</pre>`:''}</li>`}).join('')||'<li class="small">Nothing unusual.</li>'}</ul>`:''}
-   </div>
-   <div><h3 style="margin-top:0">Tests</h3><ul class="tests">${r.g?r.g.tests.map(t=>`<li><div class="th"><span class="mark ${t.pass?'ok':'bad'}">${t.pass?'✓':'✗'}</span><b>${esc(t.name)}</b><span class="small">${t.points}/${t.max}${t.hidden?' · hidden':''}</span></div>${t.pass?'':`${t.stderr?`<div class="console"><span class="e">${esc(t.stderr)}</span></div>`:''}${diffPre(t.expected,t.stdout)}`}</li>`).join(''):''}</ul></div></div>
+   <div>${r.m?integrityHTML(r.m,false):''}
+    <h3>Notable moments</h3><ul class="ev">${ev.map(e=>{const[t,ts,x]=e;const lab={paste:x.internal?'Pasted from own code':'Pasted from outside',drop:'Dropped text in',bulk:'Text appeared ('+esc(x.how||'')+')',away:'Left the page',pasteBlocked:'Paste blocked',reset:'Reset to starter',submit:'Submitted',start:'Opened the assignment'}[t];return`<li><time>${fmtDate(ts)}</time><b>${lab}</b><span class="small">${t==='away'?mins(x.ms):x.n!=null?x.n+' characters':''}${t==='submit'?` · visible tests ${x.score}/${x.max}`:''}</span>${x.text?`<pre>${esc(x.text)}</pre>`:''}</li>`}).join('')||'<li class="small">Nothing unusual.</li>'}</ul></div>
+   <div><h3 style="margin-top:0">Tests</h3>${r.g?`<ul class="tests">${T.map(t=>`<li><div class="th"><span class="mark ${t.pass?'ok':'bad'}">${t.pass?'✓':'✗'}</span><b>${esc(t.name)}</b><span class="small">${t.points}/${t.max}${t.hidden?' · hidden':''}</span></div>${!t.pass&&t.expected!==undefined?`${t.stderr?`<div class="console"><span class="e">${esc(t.stderr)}</span></div>`:''}${diffPre(t.expected,t.stdout)}`:''}</li>`).join('')}</ul>${r.g.full?'':'<p class="small">Press “Grade all submissions” to see each test’s output.</p>'}`:'<p class="small">Not graded yet.</p>'}</div></div>
    ${S.length>1?`<h3>Replay how the code was written</h3><input type="range" id="rp" min="0" max="${S.length-1}" value="${S.length-1}" style="width:100%" aria-label="Replay"><div class="status" id="rpl"></div><div id="rpc"></div>`:`<h3>Code</h3>${codeBlock(r.code,r.lang)}`}</div>`;
-  if(S.length>1){const draw=()=>{const k=+$('#rp').value;const prev=k?S[k-1][1].split('\n'):[];const pv=new Set(prev);const lines=S[k][1].split('\n');const add=new Set(lines.map((l,i)=>!pv.has(l)&&l.trim()?i:-1).filter(i=>i>=0));
+  if(S.length>1){const draw=()=>{const k=+$('#rp').value;const pv=new Set(k?S[k-1][1].split('\n'):[]);const lines=S[k][1].split('\n');const add=new Set(lines.map((l,i)=>!pv.has(l)&&l.trim()?i:-1).filter(i=>i>=0));
     $('#rpl').textContent=`Snapshot ${k+1} of ${S.length} · ${fmtDate(S[k][0])} · ${S[k][1].length} characters · highlighted lines are new since the previous snapshot`;$('#rpc').innerHTML=codeBlock(S[k][1],r.lang,k?add:null)};$('#rp').oninput=draw;draw()}}
- if(gradeState.rows.length){drawTable();if(gradeState.sel>=0)detail(gradeState.rows[gradeState.sel])}}
+ load()}
+
+/* ---------- instructor: people ---------- */
+async function studentsPage(){header();shell('<section class="band"><div class="wrap"><p class="small">Loading…</p></div></section>');
+ const[users,ins]=await Promise.all([DB.listUsers(),DB.listInstructors()]);const insSet=new Set([...ADMINS,...ins]);
+ const S=users.filter(u=>!insSet.has((u.email||'').toLowerCase())).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+ shell(`<section class="band"><div class="wrap"><h1>Students</h1><p class="lede">Everyone who has created an account with a confirmed @${esc(DOMAIN)} email. ${S.length} student${S.length===1?'':'s'}.</p>
+  <div class="ctrls"><label>Search <input type="text" id="sq" placeholder="name, ID or email"></label><button class="sm" id="scsv">Download roster (CSV)</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Student ID</th><th>Email</th><th>Joined</th><th></th></tr></thead><tbody id="sb"></tbody></table></div>
+  <p class="small">Removing a student deletes their profile here; to block them from signing in entirely, also disable the account in the Firebase console under Authentication.</p></div></section>`);
+ const draw=()=>{const q=$('#sq').value.toLowerCase();$('#sb').innerHTML=S.filter(u=>!q||`${u.name} ${u.studentId} ${u.email}`.toLowerCase().includes(q)).map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.studentId)}</td><td>${esc(u.email)}</td><td>${esc(fmtDate(toMs(u.createdAt)))}</td><td class="n"><button class="sm danger" data-x="${esc(u.id)}">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="small">No students yet.</td></tr>';
+  $$('#sb [data-x]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again';return}await DB.removeUser(b.dataset.x);const i=S.findIndex(u=>u.id===b.dataset.x);S.splice(i,1);draw()})};
+ $('#sq').oninput=draw;$('#scsv').onclick=()=>{const t=['Name,Student ID,Email',...S.map(u=>[u.name,u.studentId,u.email].map(v=>/[",]/.test(v||'')?`"${String(v).replace(/"/g,'""')}"`:v||'').join(','))].join('\n');if(!download('roster.csv',t,'text/csv'))copyText(t)};draw()}
+async function peoplePage(){header();const ins=await DB.listInstructors();
+ shell(`<section class="band"><div class="wrap" style="max-width:760px"><h1>Instructors</h1><p class="lede">Instructors can edit assignments, see every submission and grade. Add a colleague or a grader by email — they create their account on the sign-in page with that email.</p>
+  <h3>Site owner</h3><p>${ADMINS.map(esc).join(', ')||'<span class="small">none set</span>'} <span class="small">· set in firebase-config.js and the security rules</span></p>
+  <h3>Added instructors</h3><ul class="ev">${ins.map(e=>`<li><b>${esc(e)}</b><button class="sm danger" data-x="${esc(e)}" style="margin-left:auto">Remove</button></li>`).join('')||'<li class="small">None yet.</li>'}</ul>
+  <form id="ai" class="ctrls"><label>Email <input type="text" id="ae" placeholder="colleague@${esc(DOMAIN)}"></label><button class="pri sm" type="submit">Add instructor</button></form></div></section>`);
+ $$('[data-x]').forEach(b=>b.onclick=async()=>{await DB.removeInstructor(b.dataset.x);peoplePage()});
+ $('#ai').onsubmit=async e=>{e.preventDefault();const v=$('#ae').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+$/.test(v)){toast('Enter an email address.');return}try{await DB.addInstructor(v);peoplePage()}catch(x){toast(authMsg(x))}}}
 
 /* ---------- router ---------- */
-let cleanup=null;
-function route(){if(cleanup){cleanup();cleanup=null}const h=location.hash.slice(1);
- $('#tS').classList.toggle('on',!(h==='instructor'||h==='grade'));$('#tI').classList.toggle('on',h==='instructor'||h==='grade');
- document.documentElement.style.setProperty('--c','var(--ink)');
- if(h==='instructor')instructor('a');else if(h==='grade')instructor('g');
- else if(h.startsWith('a-')){const a=findAssignment(h.slice(2));if(a)cleanup=studentAssignment(a);else{$('#main').innerHTML='<section class="band"><div class="wrap"><h1>Assignment not found</h1><p class="lede">It may have been removed. <a href="#">See all assignments</a>.</p></div></section>'}}
- else studentHome();window.scrollTo(0,0)}
-addEventListener('hashchange',route);
-loadSite().then(route);
+let cleanup=null,DB=null;
+function route(){if(cleanup){try{cleanup()}catch(e){}cleanup=null}if(!ME)return;const h=location.hash.slice(1);document.documentElement.style.setProperty('--c','var(--ink)');window.scrollTo(0,0);
+ if(ME.role==='instructor'){if(h==='grade')gradePage();else if(h==='students')studentsPage();else if(h==='people')peoplePage();else if(h==='account')accountPage();else if(h.startsWith('a-'))studentAssignment(h.slice(2));else instructorAssignments()}
+ else{if(h==='account')accountPage();else if(h.startsWith('a-'))studentAssignment(h.slice(2));else studentHome()}}
+addEventListener('hashchange',()=>{if(ME)route()});
+if(!configured())setupPage();
+else{try{DB=DEMO?demoDB():firebaseDB();DB.onAuth(u=>{boot(u).catch(e=>{shell(`<section class="band"><div class="wrap"><h1>Something went wrong</h1><p class="lede">${esc(authMsg(e))}</p><div class="ctrls"><button class="pri" onclick="location.reload()">Reload</button></div></div></section>`)})})}catch(e){setupPage()}}
 }
 </script>
 </body>

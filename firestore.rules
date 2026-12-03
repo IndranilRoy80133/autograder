@@ -1,0 +1,72 @@
+rules_version = '2';
+// Code Autograder security rules. Paste into Firebase console → Firestore Database → Rules → Publish.
+// Keep the owner email and the email domain the same as in firebase-config.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn()     { return request.auth != null; }
+    function verified()     { return signedIn() && request.auth.token.email_verified == true; }
+    function myEmail()      { return request.auth.token.email.lower(); }
+    function isOwner()      { return verified() && myEmail() in ['iroy@semo.edu']; }
+    function isInstructor() { return isOwner() || (verified() && exists(/databases/$(database)/documents/instructors/$(myEmail()))); }
+    function isStudent()    { return verified() && myEmail().matches('.*@semo[.]edu$'); }
+    function mine(docId)    { return signedIn() && docId.matches('.*__' + request.auth.uid); }
+    function assignment(aid){ return get(/databases/$(database)/documents/assignments/$(aid)).data; }
+
+    // Profiles: each person writes their own; instructors can read and remove them.
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isInstructor();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'studentId', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'studentId']);
+      allow delete: if isInstructor();
+    }
+
+    // Instructor list: document ID = lower-case email.
+    match /instructors/{email} {
+      allow get: if true;          // lets the sign-up page recognise an added instructor's email
+      allow list: if verified();
+      allow write: if isInstructor();
+    }
+
+    // Assignments: students see published ones; only instructors change them.
+    match /assignments/{aid} {
+      allow read: if isInstructor() || (isStudent() && resource.data.published == true);
+      allow write: if isInstructor();
+    }
+
+    // Hidden tests and reference solutions: instructors only.
+    match /secrets/{aid} {
+      allow read, write: if isInstructor();
+    }
+
+    // Work-in-progress drafts: ID is assignmentId__uid.
+    match /drafts/{id} {
+      allow read: if (verified() && mine(id)) || isInstructor();
+      allow write: if verified() && mine(id) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.state.size() < 900000;
+    }
+
+    // Submissions: ID is assignmentId__uid. Students write their own, only while the assignment is open.
+    match /submissions/{id} {
+      allow read: if (verified() && (mine(id) || resource.data.uid == request.auth.uid)) || isInstructor();
+      allow create, update: if isStudent() && mine(id)
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.assignmentId + '__' + request.auth.uid
+        && request.resource.data.submittedAt == request.time
+        && assignment(request.resource.data.assignmentId).published == true
+        && (assignment(request.resource.data.assignmentId).get('lockAt', null) == null
+            || request.time < assignment(request.resource.data.assignmentId).lockAt);
+      allow delete: if isInstructor();
+    }
+
+    // Grades: written by instructors; a student can read their own once grades are released.
+    match /grades/{id} {
+      allow read: if isInstructor()
+        || (verified() && mine(id) && assignment(resource.data.assignmentId).get('gradesReleased', false) == true);
+      allow write: if isInstructor();
+    }
+  }
+}
